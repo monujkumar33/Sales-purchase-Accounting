@@ -1,0 +1,3846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales &amp; Purchase Accounting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .input-ctrl {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.55rem 0.75rem;
+      font-size: 0.875rem; background: #ffffff; color: #0f172a; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-ctrl:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .input-ctrl:disabled, .input-ctrl[readonly] { background: #f8fafc; color: #475569; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+      padding: 0.55rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, transform 0.08s, opacity 0.15s; border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: #1d4ed8; color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #1e40af; }
+    .btn-secondary { background: #ffffff; color: #1e3a8a; border-color: #bfdbfe; }
+    .btn-secondary:hover:not(:disabled) { background: #eff6ff; }
+    .btn-ghost { background: transparent; color: #475569; }
+    .btn-ghost:hover:not(:disabled) { background: #f1f5f9; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #ffffff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: 0.4rem; }
+    .label-txt { display: block; font-size: 0.75rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem; }
+    .nav-item {
+      display: flex; align-items: center; gap: 0.65rem; width: 100%; padding: 0.62rem 0.85rem;
+      border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; color: #dbeafe;
+      transition: background 0.15s, color 0.15s; text-align: left; cursor: pointer;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #ffffff; }
+    .nav-item.active { background: #ffffff; color: #1e3a8a; font-weight: 600; box-shadow: 0 2px 6px rgba(15,23,42,0.15); }
+    .table-wrap { overflow-x: auto; border-radius: 0.5rem; border: 1px solid #e2e8f0; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 640px; }
+    table.data-table thead th {
+      background: #eff6ff; color: #1e3a8a; font-weight: 600; text-align: left;
+      padding: 0.65rem 0.75rem; border-bottom: 1px solid #bfdbfe; white-space: nowrap; user-select: none;
+    }
+    table.data-table thead th.sortable { cursor: pointer; }
+    table.data-table thead th.sortable:hover { background: #dbeafe; }
+    table.data-table tbody td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    table.data-table tbody tr:hover { background: #f8fafc; }
+    table.data-table th.num, table.data-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.18rem 0.55rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-slate { background: #e2e8f0; color: #334155; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 60;
+      display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(2px);
+    }
+    .modal-panel {
+      background: #ffffff; border-radius: 0.85rem; width: 100%; max-width: 680px; max-height: 92vh;
+      overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(15,23,42,0.28);
+    }
+    .modal-panel-lg { max-width: 960px; }
+    .modal-panel-sm { max-width: 460px; }
+    .toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 100; display: flex; flex-direction: column; gap: 0.5rem; max-width: 360px; }
+    .toast {
+      padding: 0.75rem 1rem; border-radius: 0.6rem; font-size: 0.84rem; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15,23,42,0.18); display: flex; align-items: center; gap: 0.6rem;
+      animation: slideIn 0.2s ease-out;
+    }
+    @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 16mm; background: #fff; }
+      .no-print { display: none !important; }
+      @page { size: A4; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Toast Notifications -->
+<div id="toast-container" class="toast-container no-print"></div>
+
+<!-- Print Area (hidden on screen, shown on window.print()) -->
+<div id="print-area" class="hidden"></div>
+
+<!-- Global Modal Root -->
+<div id="modal-root" class="no-print"></div>
+
+<!-- Auth Shell -->
+<div id="auth-view" class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-4 sm:p-6">
+  <div class="max-w-md w-full mx-auto my-auto">
+    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-brand-800 px-6 py-6 text-white text-center">
+        <div class="w-14 h-14 bg-white/15 rounded-xl flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="calculator" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">Sales &amp; Purchase Accounting</h1>
+        <p class="text-brand-200 text-xs mt-1">Online GST Billing, Inventory &amp; Ledger Sync</p>
+      </div>
+
+      <!-- Supabase Status Banner -->
+      <div id="auth-db-banner" class="px-6 py-3 border-b flex items-center justify-between gap-2 text-xs bg-slate-50">
+        <span id="auth-db-status" class="flex items-center gap-1.5 font-medium text-slate-700">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Checking Supabase connection...
+        </span>
+        <button type="button" onclick="openSupabaseConfigModal()" class="text-brand-700 font-semibold hover:underline whitespace-nowrap">Configure Supabase</button>
+      </div>
+
+      <div class="p-6">
+        <!-- Auth Tabs -->
+        <div id="auth-tabs" class="grid grid-cols-2 bg-slate-100 p-1 rounded-lg mb-5">
+          <button type="button" id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-sm font-semibold rounded-md bg-white text-brand-800 shadow-sm">Sign In</button>
+          <button type="button" id="tab-register" onclick="switchAuthMode('register')" class="py-2 text-sm font-semibold rounded-md text-slate-600">Create Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" class="space-y-4" onsubmit="handleLogin(event)">
+          <div>
+            <label class="label-txt" for="login-identifier">Email Address or Username</label>
+            <input type="text" id="login-identifier" class="input-ctrl" placeholder="name@example.com or username" required autocomplete="username">
+          </div>
+          <div>
+            <label class="label-txt" for="login-password">Password</label>
+            <div class="relative">
+              <input type="password" id="login-password" class="input-ctrl pr-10" placeholder="Enter your password" required autocomplete="current-password">
+              <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Show password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <button type="button" onclick="switchAuthMode('resend')" class="text-slate-600 hover:text-brand-700 font-medium">Resend verification?</button>
+            <button type="button" onclick="switchAuthMode('forgot')" class="text-brand-700 hover:underline font-semibold">Forgot password?</button>
+          </div>
+          <button type="submit" id="btn-login-submit" class="btn btn-primary w-full py-2.5">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" class="space-y-3 hidden" onsubmit="handleRegister(event)">
+          <div>
+            <label class="label-txt" for="reg-business">Business / Company Name</label>
+            <input type="text" id="reg-business" class="input-ctrl" placeholder="Enter business name" required>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="label-txt" for="reg-fullname">Full Name</label>
+              <input type="text" id="reg-fullname" class="input-ctrl" placeholder="Your full name" required>
+            </div>
+            <div>
+              <label class="label-txt" for="reg-username">Username</label>
+              <input type="text" id="reg-username" class="input-ctrl" placeholder="e.g. monuj_admin" required pattern="[a-zA-Z0-9._-]{3,30}" title="3-30 letters, numbers, dots, underscores, or hyphens">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="label-txt" for="reg-mobile">Mobile Number</label>
+              <input type="tel" id="reg-mobile" class="input-ctrl" placeholder="10-digit mobile">
+            </div>
+            <div>
+              <label class="label-txt" for="reg-email">Email Address</label>
+              <input type="email" id="reg-email" class="input-ctrl" placeholder="you@example.com" required>
+            </div>
+          </div>
+          <div>
+            <label class="label-txt" for="reg-password">Password (min 6 characters)</label>
+            <div class="relative">
+              <input type="password" id="reg-password" class="input-ctrl pr-10" placeholder="Create strong password" required minlength="6">
+              <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Show password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="label-txt" for="reg-confirm">Confirm Password</label>
+            <input type="password" id="reg-confirm" class="input-ctrl" placeholder="Re-enter password" required minlength="6">
+          </div>
+          <button type="submit" id="btn-reg-submit" class="btn btn-primary w-full py-2.5 mt-1">Register &amp; Send Verification Email</button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="form-forgot" class="space-y-4 hidden" onsubmit="handleForgotPassword(event)">
+          <p class="text-xs text-slate-600">Enter your registered email address and we'll send you a secure link to reset your password.</p>
+          <div>
+            <label class="label-txt" for="forgot-email">Registered Email Address</label>
+            <input type="email" id="forgot-email" class="input-ctrl" placeholder="you@example.com" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-full py-2.5">Send Password Reset Link</button>
+          <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
+        </form>
+
+        <!-- Resend Verification Form -->
+        <form id="form-resend" class="space-y-4 hidden" onsubmit="handleResendVerification(event)">
+          <p class="text-xs text-slate-600">Didn't receive your verification email? Enter your email below to resend it.</p>
+          <div>
+            <label class="label-txt" for="resend-email">Registered Email Address</label>
+            <input type="email" id="resend-email" class="input-ctrl" placeholder="you@example.com" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-full py-2.5">Resend Verification Email</button>
+          <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
+        </form>
+
+        <!-- Reset Password Form (triggered via Supabase recovery email link) -->
+        <form id="form-reset" class="space-y-4 hidden" onsubmit="handleResetPassword(event)">
+          <div class="p-3 bg-brand-50 border border-brand-200 rounded-lg text-xs text-brand-900">
+            Recovery link verified. Please set your new password below.
+          </div>
+          <div>
+            <label class="label-txt" for="reset-new-password">New Password</label>
+            <div class="relative">
+              <input type="password" id="reset-new-password" class="input-ctrl pr-10" minlength="6" required>
+              <button type="button" onclick="togglePasswordVisibility('reset-new-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Show password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="label-txt" for="reset-confirm-password">Confirm New Password</label>
+            <input type="password" id="reset-confirm-password" class="input-ctrl" minlength="6" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-full py-2.5">Update Password</button>
+        </form>
+
+        <div id="auth-message" class="mt-4 hidden text-xs p-3 rounded-lg"></div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t flex items-center justify-between text-xs text-slate-500">
+        <span>Secured by Supabase Auth &amp; RLS</span>
+        <button type="button" onclick="openSqlGuideModal()" class="text-brand-700 font-semibold hover:underline">SQL Setup Guide</button>
+      </div>
+    </div>
+  </div>
+  <footer class="text-center text-xs text-brand-100 py-3">
+    Sales &amp; Purchase Accounting &bull; Developed by Monuj Kumar
+  </footer>
+</div>
+
+<!-- Main Application Shell -->
+<div id="app-view" class="hidden min-h-screen flex">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-brand-900 text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 no-print">
+    <div class="px-4 py-4 border-b border-brand-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 bg-white/15 rounded-lg flex items-center justify-center shrink-0">
+          <i data-lucide="calculator" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm leading-tight truncate">Sales &amp; Purchase</div>
+          <div class="text-[11px] text-brand-200 truncate" id="sidebar-business-name">Accounting</div>
+        </div>
+      </div>
+      <button type="button" class="lg:hidden p-1 rounded hover:bg-white/10" onclick="toggleSidebar(false)" aria-label="Close menu">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1" id="sidebar-nav"></nav>
+
+    <div class="p-3 border-t border-brand-800 space-y-2">
+      <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-brand-800/60">
+        <div class="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold shrink-0" id="sidebar-user-avatar">U</div>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-semibold truncate" id="sidebar-user-name">User</div>
+          <div class="text-[10px] text-brand-200 truncate" id="sidebar-user-role">Role</div>
+        </div>
+      </div>
+      <button type="button" onclick="handleLogout()" class="nav-item text-red-200 hover:bg-red-500/20 hover:text-white">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Right Content Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" class="lg:hidden p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-700" onclick="toggleSidebar(true)" aria-label="Open menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h2 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard</h2>
+          <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">Real-time overview of your sales, purchases, taxes &amp; balances</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Sync Status Indicator -->
+        <button type="button" id="sync-status-btn" onclick="manualSync()" title="Click to synchronize with Supabase" class="badge badge-slate cursor-pointer">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="sync-label">Not Connected</span>
+        </button>
+        <button type="button" onclick="navigate('profile')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Profile &amp; Settings">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Page Content -->
+    <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto"></main>
+
+    <!-- Required Footer -->
+    <footer class="bg-white border-t border-slate-200 px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-1 text-xs text-slate-500 no-print">
+      <span><strong>Sales &amp; Purchase Accounting</strong> &bull; Indian GST &amp; Inventory Edition</span>
+      <span>Developed by <strong class="text-brand-800">Monuj Kumar</strong></span>
+    </footer>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// CONFIGURATION (Leave empty to configure from UI, or paste public Anon Key)
+// NEVER put a Supabase service_role key here!
+// ============================================================================
+const DEFAULT_SUPABASE_URL = '';
+const DEFAULT_SUPABASE_ANON_KEY = '';
+
+// Indian States & GST State Codes
+const INDIAN_STATES = [
+  { name: 'Jammu & Kashmir', code: '01' }, { name: 'Himachal Pradesh', code: '02' },
+  { name: 'Punjab', code: '03' }, { name: 'Chandigarh', code: '04' },
+  { name: 'Uttarakhand', code: '05' }, { name: 'Haryana', code: '06' },
+  { name: 'Delhi', code: '07' }, { name: 'Rajasthan', code: '08' },
+  { name: 'Uttar Pradesh', code: '09' }, { name: 'Bihar', code: '10' },
+  { name: 'Sikkim', code: '11' }, { name: 'Arunachal Pradesh', code: '12' },
+  { name: 'Nagaland', code: '13' }, { name: 'Manipur', code: '14' },
+  { name: 'Mizoram', code: '15' }, { name: 'Tripura', code: '16' },
+  { name: 'Meghalaya', code: '17' }, { name: 'Assam', code: '18' },
+  { name: 'West Bengal', code: '19' }, { name: 'Jharkhand', code: '20' },
+  { name: 'Odisha', code: '21' }, { name: 'Chhattisgarh', code: '22' },
+  { name: 'Madhya Pradesh', code: '23' }, { name: 'Gujarat', code: '24' },
+  { name: 'Dadra & Nagar Haveli and Daman & Diu', code: '26' }, { name: 'Maharashtra', code: '27' },
+  { name: 'Andhra Pradesh', code: '37' }, { name: 'Karnataka', code: '29' },
+  { name: 'Goa', code: '30' }, { name: 'Lakshadweep', code: '31' },
+  { name: 'Kerala', code: '32' }, { name: 'Tamil Nadu', code: '33' },
+  { name: 'Puducherry', code: '34' }, { name: 'Andaman & Nicobar Islands', code: '35' },
+  { name: 'Telangana', code: '36' }, { name: 'Ladakh', code: '38' }
+];
+
+const ROLE_DEFAULT_PERMS = {
+  'Administrator': { sales: true, purchase: true, customer: true, supplier: true, item: true, reports: true, backup: true, restore: true },
+  'Manager': { sales: true, purchase: true, customer: true, supplier: true, item: true, reports: true, backup: true, restore: false },
+  'Data Entry Operator': { sales: true, purchase: true, customer: true, supplier: true, item: true, reports: false, backup: false, restore: false },
+  'Viewer': { sales: true, purchase: true, customer: true, supplier: true, item: true, reports: true, backup: false, restore: false }
+};
+
+const MODULES = ['sales', 'purchase', 'customer', 'supplier', 'item', 'reports', 'backup', 'restore'];
+const MODULE_LABELS = {
+  sales: 'Sales', purchase: 'Purchase', customer: 'Customer', supplier: 'Supplier',
+  item: 'Item', reports: 'Reports', backup: 'Backup', restore: 'Restore'
+};
+
+// ============================================================================
+// APPLICATION STATE
+// ============================================================================
+let supabaseClient = null;
+let realtimeChannel = null;
+let salesPurchaseChart = null;
+let taxDoughnutChart = null;
+
+const state = {
+  currentPage: 'dashboard',
+  session: null,
+  profile: null,
+  business: null,
+  syncStatus: 'not_connected', // not_connected | syncing | synced | failed
+  customers: [],
+  suppliers: [],
+  items: [],
+  sales: [],
+  purchases: [],
+  users: [],
+  // Filters & UI state
+  dashFilter: { preset: 'this_month', from: '', to: '' },
+  tableState: {
+    sales: { search: '', from: '', to: '', sortKey: 'bill_date', sortDir: 'desc', page: 1, pageSize: 10 },
+    purchases: { search: '', from: '', to: '', sortKey: 'bill_date', sortDir: 'desc', page: 1, pageSize: 10 },
+    customers: { search: '', sortKey: 'customer_code', sortDir: 'asc', page: 1, pageSize: 10 },
+    suppliers: { search: '', sortKey: 'supplier_code', sortDir: 'asc', page: 1, pageSize: 10 },
+    items: { search: '', sortKey: 'item_code', sortDir: 'asc', page: 1, pageSize: 10 },
+    reports: { activeReport: 'sales_register', search: '', from: '', to: '' }
+  },
+  editingId: { sales: null, purchases: null },
+  excelImportState: { module: 'customers', headers: [], rows: [], mapping: {} }
+};
+
+// ============================================================================
+// SAFE STORAGE & UTILITY FUNCTIONS
+// ============================================================================
+function safeGetStorage(key) {
+  try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+}
+function safeSetStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) {}
+}
+function safeRemoveStorage(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+}
+function getSupabaseConfig() {
+  const url = (safeGetStorage('spa_supabase_url') || DEFAULT_SUPABASE_URL).trim();
+  const key = (safeGetStorage('spa_supabase_anon_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
+  return { url, key };
+}
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function round2(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return 0;
+  return Math.round((v + Number.EPSILON) * 100) / 100;
+}
+
+function formatINR(n) {
+  const v = round2(n || 0);
+  return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatNum(n, dec = 2) {
+  const v = Number(n || 0);
+  if (!isFinite(v)) return '0';
+  return v.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateDMY(iso) {
+  if (!iso) return '';
+  const s = String(iso).slice(0, 10);
+  const parts = s.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function parseDMYToISO(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (!m) return '';
+  const dd = m[1].padStart(2, '0'), mm = m[2].padStart(2, '0'), yy = m[3];
+  const d = Number(dd), mo = Number(mm);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+  return `${yy}-${mm}-${dd}`;
+}
+
+function genUUID() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof lucide.createIcons === 'function') {
+    lucide.createIcons();
+  }
+}
+
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const styles = {
+    success: 'bg-emerald-700 text-white',
+    error: 'bg-red-700 text-white',
+    warning: 'bg-amber-600 text-white',
+    info: 'bg-brand-800 text-white'
+  };
+  el.className = `toast ${styles[type] || styles.info}`;
+  el.innerHTML = `<span class="flex-1">${esc(msg)}</span><button type="button" class="opacity-80 hover:opacity-100" onclick="this.parentElement.remove()">&times;</button>`;
+  c.appendChild(el);
+  setTimeout(() => { if (el.parentElement) el.remove(); }, 4500);
+}
+
+function openModal(html, sizeClass = '') {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-panel ${sizeClass}">${html}</div>
+    </div>
+  `;
+  refreshIcons();
+}
+
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+function confirmModal({ title = 'Confirm Action', message = 'Are you sure?', confirmText = 'Confirm', danger = true, onConfirm }) {
+  window.__pendingConfirm = onConfirm;
+  openModal(`
+    <div class="p-6">
+      <h3 class="text-base font-bold text-slate-900 mb-2">${esc(title)}</h3>
+      <p class="text-sm text-slate-600 mb-5">${esc(message)}</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" onclick="closeModal(); if(window.__pendingConfirm) window.__pendingConfirm();">${esc(confirmText)}</button>
+      </div>
+    </div>
+  `, 'modal-panel-sm');
+}
+
+function setSyncStatus(status, customLabel = '') {
+  state.syncStatus = status;
+  const btn = document.getElementById('sync-status-btn');
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if (!btn || !dot || !lbl) return;
+  const map = {
+    synced: { cls: 'badge badge-green cursor-pointer', dot: 'bg-emerald-600', text: customLabel || 'Synced' },
+    syncing: { cls: 'badge badge-amber cursor-pointer', dot: 'bg-amber-500 animate-pulse', text: customLabel || 'Syncing...' },
+    failed: { cls: 'badge badge-red cursor-pointer', dot: 'bg-red-600', text: customLabel || 'Failed — Retry' },
+    not_connected: { cls: 'badge badge-slate cursor-pointer', dot: 'bg-slate-400', text: customLabel || 'Not Connected' }
+  };
+  const cfg = map[status] || map.not_connected;
+  btn.className = cfg.cls;
+  dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+  lbl.textContent = cfg.text;
+}
+
+function updateAuthDbBanner() {
+  const { url, key } = getSupabaseConfig();
+  const el = document.getElementById('auth-db-status');
+  const banner = document.getElementById('auth-db-banner');
+  if (!el || !banner) return;
+  if (url && key && supabaseClient) {
+    banner.className = 'px-6 py-3 border-b flex items-center justify-between gap-2 text-xs bg-emerald-50 border-emerald-100';
+    el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-800">Supabase Connected</span>`;
+  } else {
+    banner.className = 'px-6 py-3 border-b flex items-center justify-between gap-2 text-xs bg-amber-50 border-amber-100';
+    el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-amber-800">Supabase not configured</span>`;
+  }
+}
+
+// ============================================================================
+// PERMISSIONS & RBAC
+// ============================================================================
+function isAdmin() {
+  return state.profile && state.profile.role === 'Administrator';
+}
+function can(mod) {
+  if (!state.profile) return false;
+  if (isAdmin()) return true;
+  return Boolean(state.profile.permissions && state.profile.permissions[mod]);
+}
+function canWrite(mod) {
+  if (!can(mod)) return false;
+  return ['Administrator', 'Manager', 'Data Entry Operator'].includes(state.profile.role);
+}
+function canDelete(mod) {
+  if (!can(mod)) return false;
+  return ['Administrator', 'Manager'].includes(state.profile.role);
+}
+
+// ============================================================================
+// SUPABASE INITIALIZATION & REALTIME SYNC
+// ============================================================================
+function initSupabase() {
+  const { url, key } = getSupabaseConfig();
+  if (!url || !key) {
+    supabaseClient = null;
+    setSyncStatus('not_connected');
+    updateAuthDbBanner();
+    return false;
+  }
+  try {
+    if (!window.supabase || !window.supabase.createClient) {
+      throw new Error('Supabase JS library failed to load.');
+    }
+    supabaseClient = window.supabase.createClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    updateAuthDbBanner();
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        showAuthScreen();
+        switchAuthMode('reset');
+        return;
+      }
+      if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+        state.session = session;
+        if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+          await bootstrapAuthenticatedUser(session);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        cleanupRealtime();
+        state.session = null;
+        state.profile = null;
+        state.business = null;
+        state.customers = [];
+        state.suppliers = [];
+        state.items = [];
+        state.sales = [];
+        state.purchases = [];
+        state.users = [];
+        setSyncStatus('not_connected');
+        showAuthScreen();
+      }
+    });
+    return true;
+  } catch (err) {
+    console.error('Supabase init error:', err);
+    supabaseClient = null;
+    setSyncStatus('failed', 'Config Error');
+    updateAuthDbBanner();
+    toast('Invalid Supabase configuration: ' + err.message, 'error');
+    return false;
+  }
+}
+
+function openSupabaseConfigModal() {
+  const { url, key } = getSupabaseConfig();
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Configure Supabase Connection</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="p-3 bg-brand-50 border border-brand-200 rounded-lg text-xs text-brand-900 mb-4">
+        Enter your <strong>Project URL</strong> and <strong>Anon / Publishable Key</strong> from Supabase Dashboard &rarr; Project Settings &rarr; API.
+        Never enter your <code>service_role</code> key.
+      </div>
+      <form onsubmit="saveSupabaseConfig(event)" class="space-y-4">
+        <div>
+          <label class="label-txt">Supabase Project URL</label>
+          <input type="url" id="cfg-sb-url" class="input-ctrl" placeholder="https://your-project-id.supabase.co" value="${esc(url)}" required>
+        </div>
+        <div>
+          <label class="label-txt">Supabase Anon / Publishable Key</label>
+          <textarea id="cfg-sb-key" class="input-ctrl font-mono text-xs" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>${esc(key)}</textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="clearSupabaseConfig()" class="btn btn-ghost text-red-600 btn-sm">Clear Saved Config</button>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save &amp; Connect</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function saveSupabaseConfig(e) {
+  e.preventDefault();
+  const url = document.getElementById('cfg-sb-url').value.trim().replace(/\/+$/, '');
+  const key = document.getElementById('cfg-sb-key').value.trim();
+  if (!url.startsWith('https://')) {
+    toast('Supabase Project URL must start with https://', 'error');
+    return;
+  }
+  if (key.toLowerCase().includes('service_role')) {
+    toast('Security Warning: Never use a service_role key in the frontend!', 'error');
+    return;
+  }
+  safeSetStorage('spa_supabase_url', url);
+  safeSetStorage('spa_supabase_anon_key', key);
+  closeModal();
+  if (initSupabase()) {
+    toast('Supabase client initialized. You can now sign in or register.', 'success');
+    const { data } = await supabaseClient.auth.getSession();
+    if (data && data.session) {
+      await bootstrapAuthenticatedUser(data.session);
+    }
+  }
+}
+
+function clearSupabaseConfig() {
+  safeRemoveStorage('spa_supabase_url');
+  safeRemoveStorage('spa_supabase_anon_key');
+  supabaseClient = null;
+  updateAuthDbBanner();
+  setSyncStatus('not_connected');
+  closeModal();
+  toast('Supabase configuration cleared.', 'info');
+}
+
+function cleanupRealtime() {
+  if (realtimeChannel && supabaseClient) {
+    try { supabaseClient.removeChannel(realtimeChannel); } catch (e) {}
+    realtimeChannel = null;
+  }
+}
+
+function setupRealtimeSubscription() {
+  if (!supabaseClient || !state.profile) return;
+  cleanupRealtime();
+  const bizId = state.profile.business_id;
+  const tables = ['customers', 'suppliers', 'items', 'sales', 'purchases', 'user_profiles'];
+  let ch = supabaseClient.channel('spa_sync_' + bizId);
+  tables.forEach(tbl => {
+    ch = ch.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: tbl, filter: `business_id=eq.${bizId}` },
+      () => {
+        clearTimeout(window.__rtDebounce);
+        window.__rtDebounce = setTimeout(() => { loadAllData(true); }, 350);
+      }
+    );
+  });
+  realtimeChannel = ch.subscribe();
+}
+
+window.addEventListener('online', () => {
+  if (state.session) { toast('Internet restored. Synchronizing...', 'info'); loadAllData(); }
+});
+window.addEventListener('offline', () => {
+  if (state.session) { setSyncStatus('failed', 'Offline'); toast('Internet disconnected. Changes require connection to sync.', 'warning'); }
+});
+
+async function bootstrapAuthenticatedUser(session) {
+  setSyncStatus('syncing');
+  try {
+    const { data: profile, error: pErr } = await supabaseClient
+      .from('user_profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .single();
+
+    if (pErr || !profile) {
+      showAuthMsg('Your profile was not found. Make sure schema.sql and rls_policies.sql have been executed in Supabase.', 'error');
+      setSyncStatus('failed');
+      return;
+    }
+    if (!profile.is_active) {
+      await supabaseClient.auth.signOut();
+      showAuthMsg('Your user account has been deactivated by the Administrator.', 'error');
+      return;
+    }
+    state.profile = profile;
+
+    const { data: biz } = await supabaseClient
+      .from('businesses')
+      .select('*')
+      .eq('id', profile.business_id)
+      .single();
+    state.business = biz || { id: profile.business_id, name: 'My Business' };
+
+    document.getElementById('sidebar-business-name').textContent = state.business.name || 'Accounting';
+    document.getElementById('sidebar-user-name').textContent = profile.full_name || profile.username;
+    document.getElementById('sidebar-user-role').textContent = profile.role;
+    document.getElementById('sidebar-user-avatar').textContent = (profile.full_name || profile.username || 'U').charAt(0).toUpperCase();
+
+    document.getElementById('auth-view').classList.add('hidden');
+    document.getElementById('app-view').classList.remove('hidden');
+
+    renderSidebarNav();
+    await loadAllData();
+    setupRealtimeSubscription();
+    navigate(state.currentPage || 'dashboard');
+  } catch (err) {
+    console.error('Bootstrap error:', err);
+    setSyncStatus('failed');
+    toast('Failed to load user profile: ' + err.message, 'error');
+  }
+}
+
+async function loadAllData(silent = false) {
+  if (!supabaseClient || !state.profile) return;
+  if (!navigator.onLine) { setSyncStatus('failed', 'Offline'); return; }
+  setSyncStatus('syncing');
+  const bizId = state.profile.business_id;
+  try {
+    const [custRes, supRes, itemRes, saleRes, purRes, usersRes] = await Promise.all([
+      can('customer') ? supabaseClient.from('customers').select('*').eq('business_id', bizId).order('customer_code', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      can('supplier') ? supabaseClient.from('suppliers').select('*').eq('business_id', bizId).order('supplier_code', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      can('item') ? supabaseClient.from('items').select('*').eq('business_id', bizId).order('item_code', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      can('sales') ? supabaseClient.from('sales').select('*').eq('business_id', bizId).order('bill_date', { ascending: false }).order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      can('purchase') ? supabaseClient.from('purchases').select('*').eq('business_id', bizId).order('bill_date', { ascending: false }).order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      isAdmin() ? supabaseClient.from('user_profiles').select('*').eq('business_id', bizId).order('created_at', { ascending: true }) : Promise.resolve({ data: [], error: null })
+    ]);
+
+    const firstErr = [custRes, supRes, itemRes, saleRes, purRes, usersRes].find(r => r.error);
+    if (firstErr && firstErr.error) throw firstErr.error;
+
+    state.customers = custRes.data || [];
+    state.suppliers = supRes.data || [];
+    state.items = itemRes.data || [];
+    state.sales = saleRes.data || [];
+    state.purchases = purRes.data || [];
+    state.users = usersRes.data || [];
+
+    setSyncStatus('synced');
+    if (silent) {
+      // Re-render current list view without resetting form inputs
+      if (['dashboard', 'reports', 'users'].includes(state.currentPage)) {
+        renderCurrentPage();
+      } else {
+        refreshActiveTableOnly();
+      }
+    }
+  } catch (err) {
+    console.error('Sync error:', err);
+    setSyncStatus('failed');
+    if (!silent) toast('Sync failed: ' + err.message, 'error');
+  }
+}
+
+async function manualSync() {
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  await loadAllData(false);
+  renderCurrentPage();
+  if (state.syncStatus === 'synced') toast('Database synchronized with Supabase.', 'success');
+}
+
+// ============================================================================
+// AUTH HANDLERS
+// ============================================================================
+function showAuthScreen() {
+  document.getElementById('app-view').classList.add('hidden');
+  document.getElementById('auth-view').classList.remove('hidden');
+  updateAuthDbBanner();
+  refreshIcons();
+}
+
+function showAuthMsg(msg, type = 'info') {
+  const el = document.getElementById('auth-message');
+  const cls = {
+    success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    error: 'bg-red-50 text-red-800 border border-red-200',
+    info: 'bg-brand-50 text-brand-900 border border-brand-200'
+  };
+  el.className = `mt-4 text-xs p-3 rounded-lg ${cls[type] || cls.info}`;
+  el.textContent = msg;
+}
+
+function switchAuthMode(mode) {
+  ['form-login', 'form-register', 'form-forgot', 'form-resend', 'form-reset'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById('auth-message').classList.add('hidden');
+  document.getElementById('auth-tabs').classList.toggle('hidden', !['login', 'register'].includes(mode));
+
+  document.getElementById('tab-login').className = mode === 'login'
+    ? 'py-2 text-sm font-semibold rounded-md bg-white text-brand-800 shadow-sm'
+    : 'py-2 text-sm font-semibold rounded-md text-slate-600';
+  document.getElementById('tab-register').className = mode === 'register'
+    ? 'py-2 text-sm font-semibold rounded-md bg-white text-brand-800 shadow-sm'
+    : 'py-2 text-sm font-semibold rounded-md text-slate-600';
+
+  document.getElementById('form-' + mode).classList.remove('hidden');
+  refreshIcons();
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+  refreshIcons();
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const btn = document.getElementById('btn-login-submit');
+  const identifier = document.getElementById('login-identifier').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+  try {
+    let email = identifier;
+    if (!identifier.includes('@')) {
+      const { data: resolved, error: rErr } = await supabaseClient.rpc('resolve_login_email', { p_identifier: identifier });
+      if (rErr) throw new Error('Username lookup failed: ' + rErr.message);
+      if (!resolved) throw new Error('No active account found with that username.');
+      email = resolved;
+    }
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    if (!data.session) throw new Error('Please verify your email address before signing in.');
+  } catch (err) {
+    showAuthMsg(err.message || 'Login failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const business_name = document.getElementById('reg-business').value.trim();
+  const full_name = document.getElementById('reg-fullname').value.trim();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase();
+  const mobile = document.getElementById('reg-mobile').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm').value;
+
+  if (password !== confirm) { showAuthMsg('Passwords do not match.', 'error'); return; }
+  const btn = document.getElementById('btn-reg-submit');
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectTo,
+        data: { business_name, full_name, username, mobile }
+      }
+    });
+    if (error) throw error;
+    if (data.session) {
+      toast('Account created successfully!', 'success');
+    } else {
+      showAuthMsg('Account created! Please check your email inbox and click the verification link to activate your login.', 'success');
+    }
+  } catch (err) {
+    showAuthMsg(err.message || 'Registration failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Register & Send Verification Email';
+  }
+}
+
+async function handleForgotPassword(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const email = document.getElementById('forgot-email').value.trim();
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+    showAuthMsg('Password reset link sent to ' + email + '. Please check your inbox (and spam folder).', 'success');
+  } catch (err) {
+    showAuthMsg(err.message || 'Could not send reset email.', 'error');
+  }
+}
+
+async function handleResendVerification(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const email = document.getElementById('resend-email').value.trim();
+  try {
+    const { error } = await supabaseClient.auth.resend({ type: 'signup', email });
+    if (error) throw error;
+    showAuthMsg('Verification email resent to ' + email + '.', 'success');
+  } catch (err) {
+    showAuthMsg(err.message || 'Could not resend verification email.', 'error');
+  }
+}
+
+async function handleResetPassword(e) {
+  e.preventDefault();
+  const pw = document.getElementById('reset-new-password').value;
+  const cf = document.getElementById('reset-confirm-password').value;
+  if (pw !== cf) { showAuthMsg('Passwords do not match.', 'error'); return; }
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pw });
+    if (error) throw error;
+    toast('Password updated successfully! Please sign in.', 'success');
+    switchAuthMode('login');
+  } catch (err) {
+    showAuthMsg(err.message || 'Failed to update password.', 'error');
+  }
+}
+
+async function handleLogout() {
+  confirmModal({
+    title: 'Sign Out',
+    message: 'Are you sure you want to log out of Sales & Purchase Accounting?',
+    confirmText: 'Logout',
+    danger: false,
+    onConfirm: async () => {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+    }
+  });
+}
+
+// ============================================================================
+// NAVIGATION
+// ============================================================================
+function getNavItems() {
+  const items = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', show: true },
+    { id: 'sales', label: 'Sales Entry', icon: 'trending-up', show: can('sales') },
+    { id: 'purchases', label: 'Purchase Entry', icon: 'shopping-cart', show: can('purchase') },
+    { id: 'customers', label: 'Customers', icon: 'users', show: can('customer') },
+    { id: 'suppliers', label: 'Suppliers', icon: 'truck', show: can('supplier') },
+    { id: 'items', label: 'Items & Stock', icon: 'package', show: can('item') },
+    { id: 'reports', label: 'Reports', icon: 'file-bar-chart-2', show: can('reports') },
+    { id: 'users', label: 'Users & Roles', icon: 'shield-check', show: isAdmin() },
+    { id: 'backup', label: 'Backup & Restore', icon: 'database-backup', show: can('backup') || can('restore') },
+    { id: 'profile', label: 'Profile & Settings', icon: 'user-cog', show: true }
+  ];
+  return items.filter(i => i.show);
+}
+
+function renderSidebarNav() {
+  const nav = document.getElementById('sidebar-nav');
+  const items = getNavItems();
+  nav.innerHTML = items.map(item => `
+    <button type="button" onclick="navigate('${item.id}')" class="nav-item ${state.currentPage === item.id ? 'active' : ''}">
+      <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+      <span>${esc(item.label)}</span>
+    </button>
+  `).join('');
+  refreshIcons();
+}
+
+function toggleSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (open) {
+    sb.classList.remove('-translate-x-full');
+    bd.classList.remove('hidden');
+  } else {
+    sb.classList.add('-translate-x-full');
+    bd.classList.add('hidden');
+  }
+}
+
+const PAGE_META = {
+  dashboard: ['Dashboard', 'Real-time overview of your sales, purchases, taxes & balances'],
+  sales: ['Sales Entry', 'Create, edit, print GST sales bills synchronized to Supabase'],
+  purchases: ['Purchase Entry', 'Record, edit, print supplier purchase bills synchronized to Supabase'],
+  customers: ['Customer Master', 'Manage customers, GST details, sales history & receivables'],
+  suppliers: ['Supplier Master', 'Manage suppliers, GST details, purchase history & payables'],
+  items: ['Item Master & Stock', 'Manage items, multiple qualities, rates & live stock balance'],
+  reports: ['Reports & Analytics', '12 accounting, GST, ledger & stock reports with Print, Excel & PDF'],
+  users: ['Multi-User Management', 'Manage staff accounts, roles & module permissions'],
+  backup: ['Backup & Restore', 'JSON, Excel (.xlsx) import/export, templates & A4 PDF backups'],
+  profile: ['Profile & Settings', 'Manage profile, business GST details, password & Supabase config']
+};
+
+function navigate(pageId) {
+  state.currentPage = pageId;
+  const meta = PAGE_META[pageId] || ['Accounting', ''];
+  document.getElementById('page-title').textContent = meta[0];
+  document.getElementById('page-subtitle').textContent = meta[1];
+  renderSidebarNav();
+  toggleSidebar(false);
+  renderCurrentPage();
+}
+
+function renderCurrentPage() {
+  const el = document.getElementById('main-content');
+  if (!el) return;
+  if (salesPurchaseChart) { salesPurchaseChart.destroy(); salesPurchaseChart = null; }
+  if (taxDoughnutChart) { taxDoughnutChart.destroy(); taxDoughnutChart = null; }
+
+  switch (state.currentPage) {
+    case 'dashboard': renderDashboard(el); break;
+    case 'sales': renderSalesPage(el); break;
+    case 'purchases': renderPurchasesPage(el); break;
+    case 'customers': renderCustomersPage(el); break;
+    case 'suppliers': renderSuppliersPage(el); break;
+    case 'items': renderItemsPage(el); break;
+    case 'reports': renderReportsPage(el); break;
+    case 'users': renderUsersPage(el); break;
+    case 'backup': renderBackupPage(el); break;
+    case 'profile': renderProfilePage(el); break;
+    default: renderDashboard(el);
+  }
+  refreshIcons();
+}
+
+function refreshActiveTableOnly() {
+  if (state.currentPage === 'sales') renderSalesTable();
+  else if (state.currentPage === 'purchases') renderPurchasesTable();
+  else if (state.currentPage === 'customers') renderCustomersTable();
+  else if (state.currentPage === 'suppliers') renderSuppliersTable();
+  else if (state.currentPage === 'items') renderItemsTable();
+}
+
+// ============================================================================
+// DATE RANGE HELPERS & COMPUTATIONS
+// ============================================================================
+function getDashRange() {
+  const today = new Date();
+  const y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
+  const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  switch (state.dashFilter.preset) {
+    case 'today': return { from: fmt(today), to: fmt(today) };
+    case 'this_week': {
+      const day = today.getDay() || 7;
+      const mon = new Date(y, m, d - day + 1);
+      return { from: fmt(mon), to: fmt(today) };
+    }
+    case 'this_month': return { from: fmt(new Date(y, m, 1)), to: fmt(new Date(y, m + 1, 0)) };
+    case 'this_year': return { from: fmt(new Date(y, 0, 1)), to: fmt(new Date(y, 11, 31)) };
+    case 'custom': return { from: state.dashFilter.from || '', to: state.dashFilter.to || '' };
+    default: return { from: '', to: '' };
+  }
+}
+
+function inDateRange(isoDate, from, to) {
+  if (!isoDate) return true;
+  const s = String(isoDate).slice(0, 10);
+  if (from && s < from) return false;
+  if (to && s > to) return false;
+  return true;
+}
+
+function computeStockMap() {
+  const map = {};
+  state.items.forEach(it => {
+    map[it.id] = {
+      opening: Number(it.opening_stock || 0),
+      purchased: 0,
+      sold: 0,
+      closing: Number(it.opening_stock || 0)
+    };
+  });
+  state.purchases.forEach(p => {
+    if (p.item_id && map[p.item_id]) {
+      map[p.item_id].purchased += Number(p.quantity || 0);
+    }
+  });
+  state.sales.forEach(s => {
+    if (s.item_id && map[s.item_id]) {
+      map[s.item_id].sold += Number(s.quantity || 0);
+    }
+  });
+  Object.values(map).forEach(v => {
+    v.closing = round2(v.opening + v.purchased - v.sold);
+  });
+  return map;
+}
+
+function computeCustomerBalances() {
+  const map = {};
+  state.customers.forEach(c => {
+    map[c.id] = { opening: Number(c.opening_balance || 0), sales: 0, outstanding: Number(c.opening_balance || 0) };
+  });
+  state.sales.forEach(s => {
+    if (s.customer_id && map[s.customer_id]) {
+      map[s.customer_id].sales += Number(s.net_amount || 0);
+    }
+  });
+  Object.values(map).forEach(v => { v.outstanding = round2(v.opening + v.sales); });
+  return map;
+}
+
+function computeSupplierBalances() {
+  const map = {};
+  state.suppliers.forEach(s => {
+    map[s.id] = { opening: Number(s.opening_balance || 0), purchases: 0, outstanding: Number(s.opening_balance || 0) };
+  });
+  state.purchases.forEach(p => {
+    if (p.supplier_id && map[p.supplier_id]) {
+      map[p.supplier_id].purchases += Number(p.net_amount || 0);
+    }
+  });
+  Object.values(map).forEach(v => { v.outstanding = round2(v.opening + v.purchases); });
+  return map;
+}
+
+function generateNextCode(prefix, list, field) {
+  let max = 0;
+  list.forEach(r => {
+    const val = String(r[field] || '');
+    const m = val.match(/(\d+)$/);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > max) max = num;
+    }
+  });
+  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+}
+
+function generateNextBillNo(type) {
+  const yr = new Date().getFullYear();
+  const prefix = `${type === 'sales' ? 'SL' : 'PR'}-${yr}-`;
+  const list = type === 'sales' ? state.sales : state.purchases;
+  let max = 0;
+  list.forEach(r => {
+    const bn = String(r.bill_no || '');
+    if (bn.startsWith(prefix)) {
+      const num = parseInt(bn.slice(prefix.length), 10);
+      if (!isNaN(num) && num > max) max = num;
+    }
+  });
+  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+}
+
+// ============================================================================
+// 1. DASHBOARD
+// ============================================================================
+function renderDashboard(el) {
+  const range = getDashRange();
+  const fSales = state.sales.filter(s => inDateRange(s.bill_date, range.from, range.to));
+  const fPurch = state.purchases.filter(p => inDateRange(p.bill_date, range.from, range.to));
+
+  const totalSales = round2(fSales.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+  const totalPurch = round2(fPurch.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+  const discAllowed = round2(fSales.reduce((a, r) => a + Number(r.discount_amount || 0), 0));
+  const discReceived = round2(fPurch.reduce((a, r) => a + Number(r.discount_amount || 0), 0));
+  const taxCollected = round2(fSales.reduce((a, r) => a + Number(r.tax_amount || 0), 0));
+  const taxPaid = round2(fPurch.reduce((a, r) => a + Number(r.tax_amount || 0), 0));
+
+  const custBal = computeCustomerBalances();
+  const supBal = computeSupplierBalances();
+  const totalReceivables = round2(Object.values(custBal).reduce((a, v) => a + v.outstanding, 0));
+  const totalPayables = round2(Object.values(supBal).reduce((a, v) => a + v.outstanding, 0));
+
+  const kpiCard = (label, value, icon, accent = 'blue') => {
+    const colors = {
+      blue: 'bg-brand-50 text-brand-700',
+      emerald: 'bg-emerald-50 text-emerald-700',
+      amber: 'bg-amber-50 text-amber-700',
+      red: 'bg-red-50 text-red-700',
+      slate: 'bg-slate-100 text-slate-700'
+    };
+    return `
+      <div class="card p-4 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-slate-500 truncate">${esc(label)}</div>
+          <div class="text-lg sm:text-xl font-bold text-slate-900 mt-1 tabular truncate">${esc(value)}</div>
+        </div>
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${colors[accent] || colors.blue}">
+          <i data-lucide="${icon}" class="w-4 h-4"></i>
+        </div>
+      </div>
+    `;
+  };
+
+  el.innerHTML = `
+    <div class="space-y-5">
+      <!-- Date Filter Bar -->
+      <div class="card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${[
+            ['today', 'Today'],
+            ['this_week', 'This Week'],
+            ['this_month', 'This Month'],
+            ['this_year', 'This Year'],
+            ['custom', 'Custom Range']
+          ].map(([k, lbl]) => `
+            <button type="button" onclick="setDashPreset('${k}')" class="btn btn-sm ${state.dashFilter.preset === k ? 'btn-primary' : 'btn-secondary'}">${lbl}</button>
+          `).join('')}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 ${state.dashFilter.preset === 'custom' ? '' : 'hidden'}" id="dash-custom-range">
+          <input type="date" id="dash-from" class="input-ctrl py-1 text-xs w-auto" value="${esc(range.from)}">
+          <span class="text-xs text-slate-400">to</span>
+          <input type="date" id="dash-to" class="input-ctrl py-1 text-xs w-auto" value="${esc(range.to)}">
+          <button type="button" onclick="applyDashCustom()" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="text-xs text-slate-500 font-medium">
+          ${range.from ? `${formatDateDMY(range.from)} – ${formatDateDMY(range.to)}` : 'All Dates'}
+        </div>
+      </div>
+
+      <!-- Primary KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        ${kpiCard('Total Sales', formatINR(totalSales), 'trending-up', 'emerald')}
+        ${kpiCard('Total Purchases', formatINR(totalPurch), 'shopping-cart', 'blue')}
+        ${kpiCard('Outstanding Receivables', formatINR(totalReceivables), 'arrow-down-left', 'amber')}
+        ${kpiCard('Outstanding Payables', formatINR(totalPayables), 'arrow-up-right', 'red')}
+      </div>
+
+      <!-- Secondary KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        ${kpiCard('Discount Allowed', formatINR(discAllowed), 'percent', 'slate')}
+        ${kpiCard('Discount Received', formatINR(discReceived), 'tag', 'slate')}
+        ${kpiCard('Tax Collected', formatINR(taxCollected), 'landmark', 'emerald')}
+        ${kpiCard('Tax Paid', formatINR(taxPaid), 'receipt', 'blue')}
+        ${kpiCard('Customers', String(state.customers.length), 'users', 'blue')}
+        ${kpiCard('Suppliers', String(state.suppliers.length), 'truck', 'blue')}
+        ${kpiCard('Items', String(state.items.length), 'package', 'blue')}
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-4 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Sales vs Purchases Trend</h3>
+            <span class="text-xs text-slate-500">Selected period</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-sales-purchases"></canvas>
+          </div>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Tax &amp; Discount Summary</h3>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-tax-summary"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Recent Sales</h3>
+            ${can('sales') ? `<button type="button" onclick="navigate('sales')" class="text-xs font-semibold text-brand-700 hover:underline">View All &rarr;</button>` : ''}
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" style="min-width:420px">
+              <thead><tr><th>Date</th><th>Bill No</th><th>Customer</th><th class="num">Net Amount</th></tr></thead>
+              <tbody>
+                ${fSales.slice(0, 6).map(s => `
+                  <tr>
+                    <td>${formatDateDMY(s.bill_date)}</td>
+                    <td class="font-medium text-brand-800">${esc(s.bill_no)}</td>
+                    <td>${esc(s.customer_name)}</td>
+                    <td class="num font-semibold">${formatINR(s.net_amount)}</td>
+                  </tr>
+                `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-6">No sales records in this period.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Recent Purchases</h3>
+            ${can('purchase') ? `<button type="button" onclick="navigate('purchases')" class="text-xs font-semibold text-brand-700 hover:underline">View All &rarr;</button>` : ''}
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" style="min-width:420px">
+              <thead><tr><th>Date</th><th>Bill No</th><th>Supplier</th><th class="num">Net Amount</th></tr></thead>
+              <tbody>
+                ${fPurch.slice(0, 6).map(p => `
+                  <tr>
+                    <td>${formatDateDMY(p.bill_date)}</td>
+                    <td class="font-medium text-brand-800">${esc(p.bill_no)}</td>
+                    <td>${esc(p.supplier_name)}</td>
+                    <td class="num font-semibold">${formatINR(p.net_amount)}</td>
+                  </tr>
+                `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-6">No purchase records in this period.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  initDashboardCharts(fSales, fPurch, taxCollected, taxPaid, discAllowed, discReceived);
+}
+
+function setDashPreset(preset) {
+  state.dashFilter.preset = preset;
+  if (preset === 'custom' && !state.dashFilter.from) {
+    const r = getDashRange();
+    state.dashFilter.from = todayISO().slice(0, 8) + '01';
+    state.dashFilter.to = todayISO();
+  }
+  renderCurrentPage();
+}
+
+function applyDashCustom() {
+  state.dashFilter.from = document.getElementById('dash-from').value;
+  state.dashFilter.to = document.getElementById('dash-to').value;
+  renderCurrentPage();
+}
+
+function initDashboardCharts(fSales, fPurch, taxCollected, taxPaid, discAllowed, discReceived) {
+  if (!window.Chart) return;
+  const dateTotals = {};
+  fSales.forEach(s => {
+    const k = String(s.bill_date || '').slice(0, 10);
+    if (!dateTotals[k]) dateTotals[k] = { s: 0, p: 0 };
+    dateTotals[k].s += Number(s.net_amount || 0);
+  });
+  fPurch.forEach(p => {
+    const k = String(p.bill_date || '').slice(0, 10);
+    if (!dateTotals[k]) dateTotals[k] = { s: 0, p: 0 };
+    dateTotals[k].p += Number(p.net_amount || 0);
+  });
+  const sortedDates = Object.keys(dateTotals).sort();
+  const labels = sortedDates.length ? sortedDates.map(formatDateDMY) : ['No Data'];
+  const sData = sortedDates.length ? sortedDates.map(d => round2(dateTotals[d].s)) : [0];
+  const pData = sortedDates.length ? sortedDates.map(d => round2(dateTotals[d].p)) : [0];
+
+  const ctx1 = document.getElementById('chart-sales-purchases');
+  if (ctx1) {
+    salesPurchaseChart = new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Sales (₹)', data: sData, backgroundColor: '#2563eb', borderRadius: 4 },
+          { label: 'Purchases (₹)', data: pData, backgroundColor: '#93c5fd', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  const ctx2 = document.getElementById('chart-tax-summary');
+  if (ctx2) {
+    const hasVal = (taxCollected + taxPaid + discAllowed + discReceived) > 0;
+    taxDoughnutChart = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: hasVal ? ['Tax Collected', 'Tax Paid', 'Discount Allowed', 'Discount Received'] : ['No Transactions'],
+        datasets: [{
+          data: hasVal ? [taxCollected, taxPaid, discAllowed, discReceived] : [1],
+          backgroundColor: hasVal ? ['#1d4ed8', '#60a5fa', '#f59e0b', '#10b981'] : ['#e2e8f0']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+}
+
+// ============================================================================
+// 2. SALES & PURCHASE ENTRY SHARED CALCULATIONS
+// ============================================================================
+function calcBillAmounts(prefix) {
+  const qty = Number(document.getElementById(prefix + '-qty')?.value || 0);
+  const rate = Number(document.getElementById(prefix + '-rate')?.value || 0);
+  const dType = document.getElementById(prefix + '-disc-type')?.value || 'percent';
+  const dIn = Number(document.getElementById(prefix + '-disc-input')?.value || 0);
+  const tRate = Number(document.getElementById(prefix + '-tax-rate')?.value || 0);
+
+  const gross = round2(qty * rate);
+  const discAmt = dType === 'percent' ? round2(gross * (dIn / 100)) : round2(dIn);
+  const taxable = round2(Math.max(0, gross - discAmt));
+  const taxAmt = round2(taxable * (tRate / 100));
+  const net = round2(taxable + taxAmt);
+
+  const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = formatINR(v); };
+  setVal(prefix + '-disp-gross', gross);
+  setVal(prefix + '-disp-disc', discAmt);
+  setVal(prefix + '-disp-taxable', taxable);
+  setVal(prefix + '-disp-tax', taxAmt);
+  setVal(prefix + '-disp-net', net);
+
+  return { gross, discAmt, taxable, taxAmt, net, dType, dIn, tRate, qty, rate };
+}
+
+function handleItemSelectAutoFill(prefix) {
+  const itemId = document.getElementById(prefix + '-item-id').value;
+  const item = state.items.find(i => i.id === itemId);
+  if (!item) return;
+  const rateEl = document.getElementById(prefix + '-rate');
+  const taxEl = document.getElementById(prefix + '-tax-rate');
+  const qualEl = document.getElementById(prefix + '-quality');
+  const dlEl = document.getElementById(prefix + '-quality-list');
+
+  if (rateEl) rateEl.value = prefix === 'sale' ? Number(item.sales_rate || 0) : Number(item.purchase_rate || 0);
+  if (taxEl) taxEl.value = Number(item.gst_rate || 0);
+
+  const quals = Array.isArray(item.qualities) && item.qualities.length
+    ? item.qualities
+    : (item.quality ? String(item.quality).split(',').map(s => s.trim()).filter(Boolean) : []);
+  if (dlEl) dlEl.innerHTML = quals.map(q => `<option value="${esc(q)}"></option>`).join('');
+  if (qualEl && !qualEl.value && quals.length) qualEl.value = quals[0];
+  calcBillAmounts(prefix);
+}
+
+// ============================================================================
+// 3. SALES ENTRY MODULE
+// ============================================================================
+function renderSalesPage(el) {
+  const nextNo = generateNextBillNo('sales');
+  el.innerHTML = `
+    <div class="space-y-5">
+      ${canWrite('sales') ? `
+      <div class="card p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900" id="sale-form-title">New Sales Entry</h3>
+          <button type="button" onclick="resetSalesForm()" class="btn btn-ghost btn-sm">Clear / New</button>
+        </div>
+        <form id="sale-form" onsubmit="saveSaleEntry(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="label-txt mb-0">Customer Name *</label>
+                ${canWrite('customer') ? `<button type="button" onclick="openQuickCustomerModal('sale')" class="text-[11px] font-semibold text-brand-700 hover:underline">+ Add New</button>` : ''}
+              </div>
+              <select id="sale-customer-id" class="input-ctrl" required>
+                <option value="">Select Customer</option>
+                ${state.customers.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.customer_code)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label-txt">Bill Number *</label>
+              <input type="text" id="sale-bill-no" class="input-ctrl font-medium" value="${esc(nextNo)}" required>
+            </div>
+            <div>
+              <label class="label-txt">Bill Date (DD/MM/YYYY) *</label>
+              <input type="date" id="sale-bill-date" class="input-ctrl" value="${todayISO()}" required>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="label-txt mb-0">Item Name *</label>
+                ${canWrite('item') ? `<button type="button" onclick="openQuickItemModal('sale')" class="text-[11px] font-semibold text-brand-700 hover:underline">+ Add New</button>` : ''}
+              </div>
+              <select id="sale-item-id" class="input-ctrl" required onchange="handleItemSelectAutoFill('sale')">
+                <option value="">Select Item</option>
+                ${state.items.map(i => `<option value="${i.id}">${esc(i.name)} (${esc(i.item_code)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label-txt">Quality</label>
+              <input type="text" id="sale-quality" list="sale-quality-list" class="input-ctrl" placeholder="e.g. Grade A / Fine">
+              <datalist id="sale-quality-list"></datalist>
+            </div>
+            <div>
+              <label class="label-txt">Quantity *</label>
+              <input type="number" step="0.001" min="0" id="sale-qty" class="input-ctrl" placeholder="0" required oninput="calcBillAmounts('sale')">
+            </div>
+            <div>
+              <label class="label-txt">Rate (₹) *</label>
+              <input type="number" step="0.01" min="0" id="sale-rate" class="input-ctrl" placeholder="0.00" required oninput="calcBillAmounts('sale')">
+            </div>
+            <div>
+              <label class="label-txt">Discount</label>
+              <div class="flex gap-1.5">
+                <select id="sale-disc-type" class="input-ctrl w-20 px-2" onchange="calcBillAmounts('sale')">
+                  <option value="percent">%</option>
+                  <option value="amount">₹</option>
+                </select>
+                <input type="number" step="0.01" min="0" id="sale-disc-input" class="input-ctrl flex-1" value="0" oninput="calcBillAmounts('sale')">
+              </div>
+            </div>
+            <div>
+              <label class="label-txt">Tax / GST (%)</label>
+              <input type="number" step="0.01" min="0" max="100" id="sale-tax-rate" class="input-ctrl" value="0" oninput="calcBillAmounts('sale')">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="label-txt">Remarks</label>
+              <input type="text" id="sale-remarks" class="input-ctrl" placeholder="Optional notes or payment terms">
+            </div>
+          </div>
+
+          <!-- Live Calculation Summary -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-brand-50 border border-brand-200 rounded-lg p-3">
+            <div><div class="text-[11px] text-slate-500">Gross Amount</div><div class="font-bold text-sm tabular" id="sale-disp-gross">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Discount</div><div class="font-bold text-sm tabular text-amber-700" id="sale-disp-disc">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Taxable Amount</div><div class="font-bold text-sm tabular" id="sale-disp-taxable">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Tax Amount</div><div class="font-bold text-sm tabular text-brand-800" id="sale-disp-tax">₹0.00</div></div>
+            <div class="col-span-2 sm:col-span-1"><div class="text-[11px] text-brand-700 font-semibold">Net Bill Amount</div><div class="font-extrabold text-base tabular text-brand-900" id="sale-disp-net">₹0.00</div></div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="resetSalesForm()" class="btn btn-secondary">Reset</button>
+            <button type="submit" id="sale-save-btn" class="btn btn-primary">
+              <i data-lucide="save" class="w-4 h-4"></i> Save Sales Bill
+            </button>
+          </div>
+        </form>
+      </div>
+      ` : ''}
+
+      <!-- Sales Register Table -->
+      <div class="card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900">Sales Bills</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="sales-search" class="input-ctrl py-1.5 text-xs w-48" placeholder="Search bill, customer, item..." value="${esc(state.tableState.sales.search)}" oninput="state.tableState.sales.search=this.value; state.tableState.sales.page=1; renderSalesTable();">
+            <input type="date" id="sales-from" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(state.tableState.sales.from)}" onchange="state.tableState.sales.from=this.value; state.tableState.sales.page=1; renderSalesTable();">
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" id="sales-to" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(state.tableState.sales.to)}" onchange="state.tableState.sales.to=this.value; state.tableState.sales.page=1; renderSalesTable();">
+            <button type="button" onclick="exportModuleExcel('sales')" class="btn btn-secondary btn-sm">Excel</button>
+          </div>
+        </div>
+        <div id="sales-table-container"></div>
+      </div>
+    </div>
+  `;
+  renderSalesTable();
+}
+
+function resetSalesForm() {
+  state.editingId.sales = null;
+  const f = document.getElementById('sale-form');
+  if (!f) return;
+  f.reset();
+  document.getElementById('sale-bill-no').value = generateNextBillNo('sales');
+  document.getElementById('sale-bill-date').value = todayISO();
+  document.getElementById('sale-disc-input').value = 0;
+  document.getElementById('sale-tax-rate').value = 0;
+  document.getElementById('sale-form-title').textContent = 'New Sales Entry';
+  document.getElementById('sale-save-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Save Sales Bill';
+  calcBillAmounts('sale');
+  refreshIcons();
+}
+
+async function saveSaleEntry(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const custId = document.getElementById('sale-customer-id').value;
+  const cust = state.customers.find(c => c.id === custId);
+  const itemId = document.getElementById('sale-item-id').value;
+  const item = state.items.find(i => i.id === itemId);
+  const billNo = document.getElementById('sale-bill-no').value.trim();
+  const billDate = document.getElementById('sale-bill-date').value;
+  const quality = document.getElementById('sale-quality').value.trim();
+  const remarks = document.getElementById('sale-remarks').value.trim();
+  const calc = calcBillAmounts('sale');
+
+  if (!cust || !item || !billNo || !billDate) { toast('Please complete all required fields.', 'error'); return; }
+  if (calc.qty <= 0) { toast('Quantity must be greater than zero.', 'error'); return; }
+
+  const btn = document.getElementById('sale-save-btn');
+  btn.disabled = true;
+  setSyncStatus('syncing');
+
+  const payload = {
+    business_id: state.profile.business_id,
+    customer_id: cust.id,
+    customer_name: cust.name,
+    bill_no: billNo,
+    bill_date: billDate,
+    item_id: item.id,
+    item_name: item.name,
+    quality,
+    quantity: calc.qty,
+    rate: calc.rate,
+    gross_amount: calc.gross,
+    discount_type: calc.dType,
+    discount_input: calc.dIn,
+    discount_amount: calc.discAmt,
+    taxable_amount: calc.taxable,
+    tax_rate: calc.tRate,
+    tax_amount: calc.taxAmt,
+    net_amount: calc.net,
+    remarks,
+    updated_by: state.profile.id,
+    updated_by_name: state.profile.full_name || state.profile.username
+  };
+
+  try {
+    if (state.editingId.sales) {
+      const { error } = await supabaseClient.from('sales').update(payload).eq('id', state.editingId.sales);
+      if (error) throw error;
+      toast('Sales bill updated successfully.', 'success');
+    } else {
+      payload.client_sync_id = genUUID();
+      payload.created_by = state.profile.id;
+      payload.created_by_name = state.profile.full_name || state.profile.username;
+      const { error } = await supabaseClient.from('sales').insert(payload);
+      if (error) throw error;
+      toast('Sales bill saved to Supabase.', 'success');
+    }
+    await loadAllData(true);
+    resetSalesForm();
+    renderSalesTable();
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Error saving sales bill: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function editSale(id) {
+  const s = state.sales.find(r => r.id === id);
+  if (!s) return;
+  state.editingId.sales = id;
+  document.getElementById('sale-customer-id').value = s.customer_id || '';
+  document.getElementById('sale-bill-no').value = s.bill_no || '';
+  document.getElementById('sale-bill-date').value = String(s.bill_date || '').slice(0, 10);
+  document.getElementById('sale-item-id').value = s.item_id || '';
+  document.getElementById('sale-quality').value = s.quality || '';
+  document.getElementById('sale-qty').value = s.quantity;
+  document.getElementById('sale-rate').value = s.rate;
+  document.getElementById('sale-disc-type').value = s.discount_type || 'percent';
+  document.getElementById('sale-disc-input').value = s.discount_input || 0;
+  document.getElementById('sale-tax-rate').value = s.tax_rate || 0;
+  document.getElementById('sale-remarks').value = s.remarks || '';
+  document.getElementById('sale-form-title').textContent = 'Edit Sales Bill: ' + s.bill_no;
+  document.getElementById('sale-save-btn').innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Update Sales Bill';
+  calcBillAmounts('sale');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  refreshIcons();
+}
+
+function deleteSale(id) {
+  const s = state.sales.find(r => r.id === id);
+  if (!s) return;
+  confirmModal({
+    title: 'Delete Sales Bill',
+    message: `Permanently delete Sales Bill "${s.bill_no}" (${formatINR(s.net_amount)}) for ${s.customer_name}?`,
+    confirmText: 'Delete Bill',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        setSyncStatus('syncing');
+        const { error } = await supabaseClient.from('sales').delete().eq('id', id);
+        if (error) throw error;
+        toast('Sales bill deleted.', 'success');
+        await loadAllData(true);
+        renderSalesTable();
+      } catch (err) {
+        setSyncStatus('failed');
+        toast('Delete failed: ' + err.message, 'error');
+      }
+    }
+  });
+}
+
+function renderSalesTable() {
+  const cont = document.getElementById('sales-table-container');
+  if (!cont) return;
+  const ts = state.tableState.sales;
+  const q = ts.search.toLowerCase();
+  let rows = state.sales.filter(s => {
+    if (!inDateRange(s.bill_date, ts.from, ts.to)) return false;
+    if (!q) return true;
+    return [s.bill_no, s.customer_name, s.item_name, s.quality, formatDateDMY(s.bill_date)].join(' ').toLowerCase().includes(q);
+  });
+  rows.sort((a, b) => sortCompare(a, b, ts.sortKey, ts.sortDir));
+  const totalPages = Math.max(1, Math.ceil(rows.length / ts.pageSize));
+  ts.page = Math.min(ts.page, totalPages);
+  const pageRows = rows.slice((ts.page - 1) * ts.pageSize, ts.page * ts.pageSize);
+  const totalNet = round2(rows.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+
+  cont.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${sortTh('sales', 'bill_date', 'Date')}
+            ${sortTh('sales', 'bill_no', 'Bill No')}
+            ${sortTh('sales', 'customer_name', 'Customer')}
+            ${sortTh('sales', 'item_name', 'Item')}
+            <th>Quality</th>
+            <th class="num">Qty</th>
+            <th class="num">Rate</th>
+            <th class="num">Discount</th>
+            <th class="num">Tax</th>
+            ${sortTh('sales', 'net_amount', 'Net Amount', true)}
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageRows.map(s => `
+            <tr>
+              <td>${formatDateDMY(s.bill_date)}</td>
+              <td class="font-semibold text-brand-800">${esc(s.bill_no)}</td>
+              <td>${esc(s.customer_name)}</td>
+              <td>${esc(s.item_name)}</td>
+              <td>${esc(s.quality)}</td>
+              <td class="num">${formatNum(s.quantity, 3).replace(/\.000$/, '')}</td>
+              <td class="num">${formatINR(s.rate)}</td>
+              <td class="num">${formatINR(s.discount_amount)}</td>
+              <td class="num">${formatINR(s.tax_amount)}</td>
+              <td class="num font-bold">${formatINR(s.net_amount)}</td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="viewBillModal('sales','${s.id}')" class="btn btn-ghost btn-sm" title="View / Print"><i data-lucide="printer" class="w-3.5 h-3.5"></i></button>
+                  ${canWrite('sales') ? `<button type="button" onclick="editSale('${s.id}')" class="btn btn-ghost btn-sm text-brand-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${canDelete('sales') ? `<button type="button" onclick="deleteSale('${s.id}')" class="btn btn-ghost btn-sm text-red-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `).join('') || `<tr><td colspan="11" class="text-center text-slate-400 py-8">No sales bills found.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${paginationBar('sales', rows.length, totalPages, `Total: ${formatINR(totalNet)}`)}
+  `;
+  refreshIcons();
+}
+
+// ============================================================================
+// 4. PURCHASE ENTRY MODULE
+// ============================================================================
+function renderPurchasesPage(el) {
+  const nextNo = generateNextBillNo('purchase');
+  el.innerHTML = `
+    <div class="space-y-5">
+      ${canWrite('purchase') ? `
+      <div class="card p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900" id="pur-form-title">New Purchase Entry</h3>
+          <button type="button" onclick="resetPurchaseForm()" class="btn btn-ghost btn-sm">Clear / New</button>
+        </div>
+        <form id="pur-form" onsubmit="savePurchaseEntry(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="label-txt mb-0">Supplier Name *</label>
+                ${canWrite('supplier') ? `<button type="button" onclick="openQuickSupplierModal('pur')" class="text-[11px] font-semibold text-brand-700 hover:underline">+ Add New</button>` : ''}
+              </div>
+              <select id="pur-supplier-id" class="input-ctrl" required>
+                <option value="">Select Supplier</option>
+                ${state.suppliers.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.supplier_code)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label-txt">Customer Name (Optional)</label>
+              <select id="pur-customer-id" class="input-ctrl">
+                <option value="">None / Stock Purchase</option>
+                ${state.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label-txt">Bill Number *</label>
+              <input type="text" id="pur-bill-no" class="input-ctrl font-medium" value="${esc(nextNo)}" required>
+            </div>
+            <div>
+              <label class="label-txt">Bill Date (DD/MM/YYYY) *</label>
+              <input type="date" id="pur-bill-date" class="input-ctrl" value="${todayISO()}" required>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="label-txt mb-0">Item Name *</label>
+                ${canWrite('item') ? `<button type="button" onclick="openQuickItemModal('pur')" class="text-[11px] font-semibold text-brand-700 hover:underline">+ Add New</button>` : ''}
+              </div>
+              <select id="pur-item-id" class="input-ctrl" required onchange="handleItemSelectAutoFill('pur')">
+                <option value="">Select Item</option>
+                ${state.items.map(i => `<option value="${i.id}">${esc(i.name)} (${esc(i.item_code)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label-txt">Quality</label>
+              <input type="text" id="pur-quality" list="pur-quality-list" class="input-ctrl" placeholder="e.g. Grade A">
+              <datalist id="pur-quality-list"></datalist>
+            </div>
+            <div>
+              <label class="label-txt">Quantity *</label>
+              <input type="number" step="0.001" min="0" id="pur-qty" class="input-ctrl" placeholder="0" required oninput="calcBillAmounts('pur')">
+            </div>
+            <div>
+              <label class="label-txt">Rate (₹) *</label>
+              <input type="number" step="0.01" min="0" id="pur-rate" class="input-ctrl" placeholder="0.00" required oninput="calcBillAmounts('pur')">
+            </div>
+            <div>
+              <label class="label-txt">Discount Received</label>
+              <div class="flex gap-1.5">
+                <select id="pur-disc-type" class="input-ctrl w-20 px-2" onchange="calcBillAmounts('pur')">
+                  <option value="percent">%</option>
+                  <option value="amount">₹</option>
+                </select>
+                <input type="number" step="0.01" min="0" id="pur-disc-input" class="input-ctrl flex-1" value="0" oninput="calcBillAmounts('pur')">
+              </div>
+            </div>
+            <div>
+              <label class="label-txt">Tax / GST (%)</label>
+              <input type="number" step="0.01" min="0" max="100" id="pur-tax-rate" class="input-ctrl" value="0" oninput="calcBillAmounts('pur')">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label-txt">Remarks</label>
+              <input type="text" id="pur-remarks" class="input-ctrl" placeholder="Optional remarks">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-brand-50 border border-brand-200 rounded-lg p-3">
+            <div><div class="text-[11px] text-slate-500">Gross Amount</div><div class="font-bold text-sm tabular" id="pur-disp-gross">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Discount Received</div><div class="font-bold text-sm tabular text-emerald-700" id="pur-disp-disc">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Taxable Amount</div><div class="font-bold text-sm tabular" id="pur-disp-taxable">₹0.00</div></div>
+            <div><div class="text-[11px] text-slate-500">Tax Amount</div><div class="font-bold text-sm tabular text-brand-800" id="pur-disp-tax">₹0.00</div></div>
+            <div class="col-span-2 sm:col-span-1"><div class="text-[11px] text-brand-700 font-semibold">Net Purchase Amount</div><div class="font-extrabold text-base tabular text-brand-900" id="pur-disp-net">₹0.00</div></div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="resetPurchaseForm()" class="btn btn-secondary">Reset</button>
+            <button type="submit" id="pur-save-btn" class="btn btn-primary">
+              <i data-lucide="save" class="w-4 h-4"></i> Save Purchase Bill
+            </button>
+          </div>
+        </form>
+      </div>
+      ` : ''}
+
+      <div class="card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900">Purchase Bills</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" class="input-ctrl py-1.5 text-xs w-48" placeholder="Search bill, supplier, item..." value="${esc(state.tableState.purchases.search)}" oninput="state.tableState.purchases.search=this.value; state.tableState.purchases.page=1; renderPurchasesTable();">
+            <input type="date" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(state.tableState.purchases.from)}" onchange="state.tableState.purchases.from=this.value; state.tableState.purchases.page=1; renderPurchasesTable();">
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(state.tableState.purchases.to)}" onchange="state.tableState.purchases.to=this.value; state.tableState.purchases.page=1; renderPurchasesTable();">
+            <button type="button" onclick="exportModuleExcel('purchases')" class="btn btn-secondary btn-sm">Excel</button>
+          </div>
+        </div>
+        <div id="purchases-table-container"></div>
+      </div>
+    </div>
+  `;
+  renderPurchasesTable();
+}
+
+function resetPurchaseForm() {
+  state.editingId.purchases = null;
+  const f = document.getElementById('pur-form');
+  if (!f) return;
+  f.reset();
+  document.getElementById('pur-bill-no').value = generateNextBillNo('purchase');
+  document.getElementById('pur-bill-date').value = todayISO();
+  document.getElementById('pur-disc-input').value = 0;
+  document.getElementById('pur-tax-rate').value = 0;
+  document.getElementById('pur-form-title').textContent = 'New Purchase Entry';
+  document.getElementById('pur-save-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Save Purchase Bill';
+  calcBillAmounts('pur');
+  refreshIcons();
+}
+
+async function savePurchaseEntry(e) {
+  e.preventDefault();
+  if (!supabaseClient) { openSupabaseConfigModal(); return; }
+  const supId = document.getElementById('pur-supplier-id').value;
+  const sup = state.suppliers.find(s => s.id === supId);
+  const custId = document.getElementById('pur-customer-id').value || null;
+  const cust = custId ? state.customers.find(c => c.id === custId) : null;
+  const itemId = document.getElementById('pur-item-id').value;
+  const item = state.items.find(i => i.id === itemId);
+  const billNo = document.getElementById('pur-bill-no').value.trim();
+  const billDate = document.getElementById('pur-bill-date').value;
+  const quality = document.getElementById('pur-quality').value.trim();
+  const remarks = document.getElementById('pur-remarks').value.trim();
+  const calc = calcBillAmounts('pur');
+
+  if (!sup || !item || !billNo || !billDate) { toast('Please fill all required fields.', 'error'); return; }
+  if (calc.qty <= 0) { toast('Quantity must be greater than zero.', 'error'); return; }
+
+  const btn = document.getElementById('pur-save-btn');
+  btn.disabled = true;
+  setSyncStatus('syncing');
+
+  const payload = {
+    business_id: state.profile.business_id,
+    supplier_id: sup.id,
+    supplier_name: sup.name,
+    customer_id: cust ? cust.id : null,
+    customer_name: cust ? cust.name : '',
+    bill_no: billNo,
+    bill_date: billDate,
+    item_id: item.id,
+    item_name: item.name,
+    quality,
+    quantity: calc.qty,
+    rate: calc.rate,
+    gross_amount: calc.gross,
+    discount_type: calc.dType,
+    discount_input: calc.dIn,
+    discount_amount: calc.discAmt,
+    taxable_amount: calc.taxable,
+    tax_rate: calc.tRate,
+    tax_amount: calc.taxAmt,
+    net_amount: calc.net,
+    remarks,
+    updated_by: state.profile.id,
+    updated_by_name: state.profile.full_name || state.profile.username
+  };
+
+  try {
+    if (state.editingId.purchases) {
+      const { error } = await supabaseClient.from('purchases').update(payload).eq('id', state.editingId.purchases);
+      if (error) throw error;
+      toast('Purchase bill updated successfully.', 'success');
+    } else {
+      payload.client_sync_id = genUUID();
+      payload.created_by = state.profile.id;
+      payload.created_by_name = state.profile.full_name || state.profile.username;
+      const { error } = await supabaseClient.from('purchases').insert(payload);
+      if (error) throw error;
+      toast('Purchase bill saved to Supabase.', 'success');
+    }
+    await loadAllData(true);
+    resetPurchaseForm();
+    renderPurchasesTable();
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Error saving purchase bill: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function editPurchase(id) {
+  const p = state.purchases.find(r => r.id === id);
+  if (!p) return;
+  state.editingId.purchases = id;
+  document.getElementById('pur-supplier-id').value = p.supplier_id || '';
+  document.getElementById('pur-customer-id').value = p.customer_id || '';
+  document.getElementById('pur-bill-no').value = p.bill_no || '';
+  document.getElementById('pur-bill-date').value = String(p.bill_date || '').slice(0, 10);
+  document.getElementById('pur-item-id').value = p.item_id || '';
+  document.getElementById('pur-quality').value = p.quality || '';
+  document.getElementById('pur-qty').value = p.quantity;
+  document.getElementById('pur-rate').value = p.rate;
+  document.getElementById('pur-disc-type').value = p.discount_type || 'percent';
+  document.getElementById('pur-disc-input').value = p.discount_input || 0;
+  document.getElementById('pur-tax-rate').value = p.tax_rate || 0;
+  document.getElementById('pur-remarks').value = p.remarks || '';
+  document.getElementById('pur-form-title').textContent = 'Edit Purchase Bill: ' + p.bill_no;
+  document.getElementById('pur-save-btn').innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Update Purchase Bill';
+  calcBillAmounts('pur');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  refreshIcons();
+}
+
+function deletePurchase(id) {
+  const p = state.purchases.find(r => r.id === id);
+  if (!p) return;
+  confirmModal({
+    title: 'Delete Purchase Bill',
+    message: `Permanently delete Purchase Bill "${p.bill_no}" (${formatINR(p.net_amount)}) from ${p.supplier_name}?`,
+    confirmText: 'Delete Bill',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        setSyncStatus('syncing');
+        const { error } = await supabaseClient.from('purchases').delete().eq('id', id);
+        if (error) throw error;
+        toast('Purchase bill deleted.', 'success');
+        await loadAllData(true);
+        renderPurchasesTable();
+      } catch (err) {
+        setSyncStatus('failed');
+        toast('Delete failed: ' + err.message, 'error');
+      }
+    }
+  });
+}
+
+function renderPurchasesTable() {
+  const cont = document.getElementById('purchases-table-container');
+  if (!cont) return;
+  const ts = state.tableState.purchases;
+  const q = ts.search.toLowerCase();
+  let rows = state.purchases.filter(p => {
+    if (!inDateRange(p.bill_date, ts.from, ts.to)) return false;
+    if (!q) return true;
+    return [p.bill_no, p.supplier_name, p.customer_name, p.item_name, p.quality, formatDateDMY(p.bill_date)].join(' ').toLowerCase().includes(q);
+  });
+  rows.sort((a, b) => sortCompare(a, b, ts.sortKey, ts.sortDir));
+  const totalPages = Math.max(1, Math.ceil(rows.length / ts.pageSize));
+  ts.page = Math.min(ts.page, totalPages);
+  const pageRows = rows.slice((ts.page - 1) * ts.pageSize, ts.page * ts.pageSize);
+  const totalNet = round2(rows.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+
+  cont.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${sortTh('purchases', 'bill_date', 'Date')}
+            ${sortTh('purchases', 'bill_no', 'Bill No')}
+            ${sortTh('purchases', 'supplier_name', 'Supplier')}
+            <th>Customer</th>
+            ${sortTh('purchases', 'item_name', 'Item')}
+            <th class="num">Qty</th>
+            <th class="num">Rate</th>
+            <th class="num">Disc. Recd</th>
+            <th class="num">Tax</th>
+            ${sortTh('purchases', 'net_amount', 'Net Amount', true)}
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageRows.map(p => `
+            <tr>
+              <td>${formatDateDMY(p.bill_date)}</td>
+              <td class="font-semibold text-brand-800">${esc(p.bill_no)}</td>
+              <td>${esc(p.supplier_name)}</td>
+              <td>${esc(p.customer_name || '—')}</td>
+              <td>${esc(p.item_name)}</td>
+              <td class="num">${formatNum(p.quantity, 3).replace(/\.000$/, '')}</td>
+              <td class="num">${formatINR(p.rate)}</td>
+              <td class="num">${formatINR(p.discount_amount)}</td>
+              <td class="num">${formatINR(p.tax_amount)}</td>
+              <td class="num font-bold">${formatINR(p.net_amount)}</td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="viewBillModal('purchases','${p.id}')" class="btn btn-ghost btn-sm" title="View / Print"><i data-lucide="printer" class="w-3.5 h-3.5"></i></button>
+                  ${canWrite('purchase') ? `<button type="button" onclick="editPurchase('${p.id}')" class="btn btn-ghost btn-sm text-brand-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${canDelete('purchase') ? `<button type="button" onclick="deletePurchase('${p.id}')" class="btn btn-ghost btn-sm text-red-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `).join('') || `<tr><td colspan="11" class="text-center text-slate-400 py-8">No purchase bills found.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${paginationBar('purchases', rows.length, totalPages, `Total: ${formatINR(totalNet)}`)}
+  `;
+  refreshIcons();
+}
+
+// ============================================================================
+// VIEW, PRINT & PDF FOR SALES / PURCHASE BILL
+// ============================================================================
+function buildBillHTML(type, r) {
+  const isSale = type === 'sales';
+  const biz = state.business || {};
+  const party = isSale
+    ? state.customers.find(c => c.id === r.customer_id) || { name: r.customer_name }
+    : state.suppliers.find(s => s.id === r.supplier_id) || { name: r.supplier_name };
+  return `
+    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:780px;margin:0 auto;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+      <div style="background:#1e3a8a;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-size:20px;font-weight:800;">${esc(biz.name || 'Sales & Purchase Accounting')}</div>
+          <div style="font-size:12px;color:#dbeafe;margin-top:4px;">${esc(biz.address || '')} ${biz.state ? `| ${esc(biz.state)} (${esc(biz.state_code || '')})` : ''}</div>
+          ${biz.gstin ? `<div style="font-size:12px;color:#dbeafe;">GSTIN: <strong>${esc(biz.gstin)}</strong></div>` : ''}
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:15px;font-weight:700;letter-spacing:0.5px;">${isSale ? 'TAX INVOICE' : 'PURCHASE BILL'}</div>
+          <div style="font-size:12px;color:#dbeafe;margin-top:4px;">Bill No: <strong>${esc(r.bill_no)}</strong></div>
+          <div style="font-size:12px;color:#dbeafe;">Date: <strong>${formatDateDMY(r.bill_date)}</strong></div>
+        </div>
+      </div>
+      <div style="padding:18px 24px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;gap:16px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;">${isSale ? 'Billed To (Customer)' : 'Supplier Details'}</div>
+            <div style="font-size:14px;font-weight:700;margin-top:2px;">${esc(party.name || '')}</div>
+            ${party.address ? `<div style="font-size:12px;color:#475569;">${esc(party.address)}</div>` : ''}
+            ${party.mobile ? `<div style="font-size:12px;color:#475569;">Mobile: ${esc(party.mobile)}</div>` : ''}
+            ${party.gstin ? `<div style="font-size:12px;color:#475569;">GSTIN: ${esc(party.gstin)}</div>` : ''}
+            ${party.state ? `<div style="font-size:12px;color:#475569;">State: ${esc(party.state)} (${esc(party.state_code || '')})</div>` : ''}
+          </div>
+          ${(!isSale && r.customer_name) ? `<div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#475569;">FOR CUSTOMER</div><div style="font-size:13px;font-weight:600;">${esc(r.customer_name)}</div></div>` : ''}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px;">
+          <thead>
+            <tr style="background:#eff6ff;color:#1e3a8a;">
+              <th style="border:1px solid #bfdbfe;padding:8px;text-align:left;">Item Description</th>
+              <th style="border:1px solid #bfdbfe;padding:8px;text-align:left;">Quality</th>
+              <th style="border:1px solid #bfdbfe;padding:8px;text-align:right;">Qty</th>
+              <th style="border:1px solid #bfdbfe;padding:8px;text-align:right;">Rate (₹)</th>
+              <th style="border:1px solid #bfdbfe;padding:8px;text-align:right;">Gross (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border:1px solid #e2e8f0;padding:10px 8px;font-weight:600;">${esc(r.item_name)}</td>
+              <td style="border:1px solid #e2e8f0;padding:10px 8px;">${esc(r.quality || '—')}</td>
+              <td style="border:1px solid #e2e8f0;padding:10px 8px;text-align:right;">${formatNum(r.quantity, 3).replace(/\.000$/, '')}</td>
+              <td style="border:1px solid #e2e8f0;padding:10px 8px;text-align:right;">${formatINR(r.rate)}</td>
+              <td style="border:1px solid #e2e8f0;padding:10px 8px;text-align:right;font-weight:600;">${formatINR(r.gross_amount)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;">
+          <div style="font-size:12px;color:#475569;max-width:340px;">
+            ${r.remarks ? `<div><strong>Remarks:</strong> ${esc(r.remarks)}</div>` : ''}
+            <div style="margin-top:10px;font-size:11px;color:#64748b;">Recorded by: ${esc(r.created_by_name || '—')}</div>
+          </div>
+          <table style="width:270px;border-collapse:collapse;font-size:12.5px;">
+            <tr><td style="padding:4px 8px;color:#475569;">Gross Amount</td><td style="padding:4px 8px;text-align:right;font-weight:600;">${formatINR(r.gross_amount)}</td></tr>
+            <tr><td style="padding:4px 8px;color:#475569;">${isSale ? 'Discount' : 'Discount Recd'}</td><td style="padding:4px 8px;text-align:right;">- ${formatINR(r.discount_amount)}</td></tr>
+            <tr><td style="padding:4px 8px;color:#475569;">Taxable Amount</td><td style="padding:4px 8px;text-align:right;font-weight:600;">${formatINR(r.taxable_amount)}</td></tr>
+            <tr><td style="padding:4px 8px;color:#475569;">GST (${formatNum(r.tax_rate, 2)}%)</td><td style="padding:4px 8px;text-align:right;">+ ${formatINR(r.tax_amount)}</td></tr>
+            <tr style="background:#eff6ff;color:#1e3a8a;font-size:14px;font-weight:800;"><td style="padding:8px;border-top:2px solid #1e3a8a;">Net Amount</td><td style="padding:8px;text-align:right;border-top:2px solid #1e3a8a;">${formatINR(r.net_amount)}</td></tr>
+          </table>
+        </div>
+        <div style="margin-top:28px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
+          <span>Sales &amp; Purchase Accounting &bull; Developed by Monuj Kumar</span>
+          <span>Authorised Signatory</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function viewBillModal(type, id) {
+  const list = type === 'sales' ? state.sales : state.purchases;
+  const r = list.find(x => x.id === id);
+  if (!r) return;
+  window.__activePrintHTML = buildBillHTML(type, r);
+  window.__activePrintBill = { type, r };
+  openModal(`
+    <div class="p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 class="text-base font-bold text-slate-900">${type === 'sales' ? 'Sales Invoice' : 'Purchase Bill'} — ${esc(r.bill_no)}</h3>
+        <div class="flex gap-2">
+          <button type="button" onclick="printCurrentBill()" class="btn btn-secondary btn-sm"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print A4</button>
+          <button type="button" onclick="exportBillPDF()" class="btn btn-primary btn-sm"><i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export PDF</button>
+          <button type="button" onclick="closeModal()" class="btn btn-ghost btn-sm">&times;</button>
+        </div>
+      </div>
+      <div>${window.__activePrintHTML}</div>
+    </div>
+  `, 'modal-panel-lg');
+}
+
+function printCurrentBill() {
+  const pa = document.getElementById('print-area');
+  pa.innerHTML = window.__activePrintHTML || '';
+  pa.classList.remove('hidden');
+  window.print();
+  setTimeout(() => pa.classList.add('hidden'), 500);
+}
+
+function exportBillPDF() {
+  const { type, r } = window.__activePrintBill || {};
+  if (!r || !window.jspdf) { toast('PDF library unavailable.', 'error'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const isSale = type === 'sales';
+  const biz = state.business || {};
+
+  doc.setFillColor(30, 58, 138);
+  doc.rect(0, 0, 210, 32, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(16);
+  doc.text(biz.name || 'Sales & Purchase Accounting', 14, 14);
+  doc.setFontSize(9);
+  if (biz.gstin) doc.text('GSTIN: ' + biz.gstin, 14, 21);
+  if (biz.address) doc.text(biz.address, 14, 26);
+
+  doc.setFontSize(13);
+  doc.text(isSale ? 'TAX INVOICE' : 'PURCHASE BILL', 196, 14, { align: 'right' });
+  doc.setFontSize(9);
+  doc.text('Bill No: ' + r.bill_no, 196, 21, { align: 'right' });
+  doc.text('Date: ' + formatDateDMY(r.bill_date), 196, 26, { align: 'right' });
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(10);
+  doc.text((isSale ? 'Customer: ' : 'Supplier: ') + (isSale ? r.customer_name : r.supplier_name), 14, 44);
+  if (!isSale && r.customer_name) doc.text('For Customer: ' + r.customer_name, 14, 50);
+
+  doc.autoTable({
+    startY: 56,
+    head: [['Item Name', 'Quality', 'Qty', 'Rate (Rs.)', 'Gross (Rs.)']],
+    body: [[
+      r.item_name,
+      r.quality || '-',
+      formatNum(r.quantity, 3).replace(/\.000$/, ''),
+      formatNum(r.rate, 2),
+      formatNum(r.gross_amount, 2)
+    ]],
+    headStyles: { fillColor: [29, 78, 216] }
+  });
+
+  const y = doc.lastAutoTable.finalY + 8;
+  doc.autoTable({
+    startY: y,
+    margin: { left: 120 },
+    body: [
+      ['Gross Amount', 'Rs. ' + formatNum(r.gross_amount, 2)],
+      [isSale ? 'Discount' : 'Discount Recd', 'Rs. ' + formatNum(r.discount_amount, 2)],
+      ['Taxable Amount', 'Rs. ' + formatNum(r.taxable_amount, 2)],
+      [`GST (${formatNum(r.tax_rate, 2)}%)`, 'Rs. ' + formatNum(r.tax_amount, 2)],
+      ['Net Bill Amount', 'Rs. ' + formatNum(r.net_amount, 2)]
+    ],
+    theme: 'grid',
+    styles: { fontSize: 10 },
+    didParseCell: d => {
+      if (d.row.index === 4) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [239, 246, 255]; }
+      if (d.column.index === 1) d.cell.styles.halign = 'right';
+    }
+  });
+
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Developed by Monuj Kumar | Sales & Purchase Accounting', 14, 285);
+  doc.save(`${isSale ? 'Sale' : 'Purchase'}_${r.bill_no}.pdf`);
+}
+
+// ============================================================================
+// 5. CUSTOMER MASTER
+// ============================================================================
+function renderCustomersPage(el) {
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <input type="text" class="input-ctrl py-1.5 text-sm w-64" placeholder="Search customers..." value="${esc(state.tableState.customers.search)}" oninput="state.tableState.customers.search=this.value; state.tableState.customers.page=1; renderCustomersTable();">
+        <div class="flex gap-2">
+          <button type="button" onclick="exportModuleExcel('customers')" class="btn btn-secondary btn-sm">Export Excel</button>
+          ${canWrite('customer') ? `<button type="button" onclick="openCustomerModal()" class="btn btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Customer</button>` : ''}
+        </div>
+      </div>
+      <div class="card p-4" id="customers-table-container"></div>
+    </div>
+  `;
+  renderCustomersTable();
+}
+
+function renderCustomersTable() {
+  const cont = document.getElementById('customers-table-container');
+  if (!cont) return;
+  const ts = state.tableState.customers;
+  const balMap = computeCustomerBalances();
+  const q = ts.search.toLowerCase();
+  let rows = state.customers.filter(c => !q || [c.customer_code, c.name, c.mobile, c.email, c.gstin, c.state].join(' ').toLowerCase().includes(q));
+  rows.sort((a, b) => sortCompare(a, b, ts.sortKey, ts.sortDir));
+  const totalPages = Math.max(1, Math.ceil(rows.length / ts.pageSize));
+  ts.page = Math.min(ts.page, totalPages);
+  const pageRows = rows.slice((ts.page - 1) * ts.pageSize, ts.page * ts.pageSize);
+  const totalOut = round2(rows.reduce((a, c) => a + (balMap[c.id]?.outstanding || 0), 0));
+
+  cont.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${sortTh('customers', 'customer_code', 'ID')}
+            ${sortTh('customers', 'name', 'Customer Name')}
+            <th>Mobile</th>
+            <th>GSTIN</th>
+            <th>State</th>
+            <th class="num">Opening Bal</th>
+            <th class="num">Total Sales</th>
+            <th class="num">Outstanding</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageRows.map(c => {
+            const b = balMap[c.id] || { opening: 0, sales: 0, outstanding: 0 };
+            return `
+              <tr>
+                <td class="font-semibold text-brand-800">${esc(c.customer_code)}</td>
+                <td class="font-medium">${esc(c.name)}</td>
+                <td>${esc(c.mobile || '—')}</td>
+                <td class="font-mono text-xs">${esc(c.gstin || '—')}</td>
+                <td>${esc(c.state || '—')} ${c.state_code ? `(${esc(c.state_code)})` : ''}</td>
+                <td class="num">${formatINR(b.opening)}</td>
+                <td class="num">${formatINR(b.sales)}</td>
+                <td class="num font-bold ${b.outstanding > 0 ? 'text-amber-700' : 'text-slate-700'}">${formatINR(b.outstanding)}</td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="viewCustomerHistory('${c.id}')" class="btn btn-ghost btn-sm" title="Sales History"><i data-lucide="history" class="w-3.5 h-3.5"></i></button>
+                    ${canWrite('customer') ? `<button type="button" onclick="openCustomerModal('${c.id}')" class="btn btn-ghost btn-sm text-brand-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                    ${canDelete('customer') ? `<button type="button" onclick="deleteCustomer('${c.id}')" class="btn btn-ghost btn-sm text-red-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('') || `<tr><td colspan="9" class="text-center text-slate-400 py-8">No customers found. Click "Add Customer" to create one.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${paginationBar('customers', rows.length, totalPages, `Total Outstanding: ${formatINR(totalOut)}`)}
+  `;
+  refreshIcons();
+}
+
+function stateOptionsHTML(selected) {
+  return `<option value="">Select State</option>` + INDIAN_STATES.map(s =>
+    `<option value="${esc(s.name)}" data-code="${s.code}" ${selected === s.name ? 'selected' : ''}>${esc(s.name)} (${s.code})</option>`
+  ).join('');
+}
+
+function autoFillStateCode(selectEl, codeInputId) {
+  const opt = selectEl.options[selectEl.selectedIndex];
+  const code = opt ? opt.getAttribute('data-code') || '' : '';
+  document.getElementById(codeInputId).value = code;
+}
+
+function openQuickCustomerModal(returnPrefix) {
+  openCustomerModal(null, returnPrefix);
+}
+
+function openCustomerModal(id = null, returnPrefix = null) {
+  const c = id ? state.customers.find(x => x.id === id) : null;
+  const code = c ? c.customer_code : generateNextCode('CUST-', state.customers, 'customer_code');
+  window.__partyReturnPrefix = returnPrefix;
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">${c ? 'Edit Customer' : 'Add New Customer'}</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <form onsubmit="saveCustomer(event, '${id || ''}')" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="label-txt">Customer ID *</label><input id="cm-code" class="input-ctrl" value="${esc(code)}" required></div>
+          <div><label class="label-txt">Customer Name *</label><input id="cm-name" class="input-ctrl" value="${esc(c?.name || '')}" required></div>
+          <div><label class="label-txt">Mobile Number</label><input id="cm-mobile" class="input-ctrl" value="${esc(c?.mobile || '')}"></div>
+          <div><label class="label-txt">Email Address</label><input type="email" id="cm-email" class="input-ctrl" value="${esc(c?.email || '')}"></div>
+          <div><label class="label-txt">GSTIN</label><input id="cm-gstin" class="input-ctrl uppercase font-mono" value="${esc(c?.gstin || '')}"></div>
+          <div><label class="label-txt">Opening Balance (₹)</label><input type="number" step="0.01" id="cm-opening" class="input-ctrl" value="${c?.opening_balance ?? 0}"></div>
+          <div><label class="label-txt">State</label><select id="cm-state" class="input-ctrl" onchange="autoFillStateCode(this,'cm-state-code')">${stateOptionsHTML(c?.state || 'Assam')}</select></div>
+          <div><label class="label-txt">State Code</label><input id="cm-state-code" class="input-ctrl" value="${esc(c?.state_code || '18')}"></div>
+        </div>
+        <div><label class="label-txt">Address</label><textarea id="cm-address" class="input-ctrl" rows="2">${esc(c?.address || '')}</textarea></div>
+        <div><label class="label-txt">Remarks</label><input id="cm-remarks" class="input-ctrl" value="${esc(c?.remarks || '')}"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">${c ? 'Update' : 'Save'} Customer</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function saveCustomer(e, id) {
+  e.preventDefault();
+  const payload = {
+    business_id: state.profile.business_id,
+    customer_code: document.getElementById('cm-code').value.trim(),
+    name: document.getElementById('cm-name').value.trim(),
+    mobile: document.getElementById('cm-mobile').value.trim(),
+    email: document.getElementById('cm-email').value.trim(),
+    gstin: document.getElementById('cm-gstin').value.trim().toUpperCase(),
+    opening_balance: round2(document.getElementById('cm-opening').value || 0),
+    state: document.getElementById('cm-state').value,
+    state_code: document.getElementById('cm-state-code').value.trim(),
+    address: document.getElementById('cm-address').value.trim(),
+    remarks: document.getElementById('cm-remarks').value.trim(),
+    updated_by: state.profile.id,
+    updated_by_name: state.profile.full_name || state.profile.username
+  };
+  try {
+    setSyncStatus('syncing');
+    let savedId = id;
+    if (id) {
+      const { error } = await supabaseClient.from('customers').update(payload).eq('id', id);
+      if (error) throw error;
+      toast('Customer updated.', 'success');
+    } else {
+      payload.client_sync_id = genUUID();
+      payload.created_by = state.profile.id;
+      payload.created_by_name = state.profile.full_name || state.profile.username;
+      const { data, error } = await supabaseClient.from('customers').insert(payload).select().single();
+      if (error) throw error;
+      savedId = data.id;
+      toast('Customer added.', 'success');
+    }
+    await loadAllData(true);
+    closeModal();
+    if (window.__partyReturnPrefix === 'sale' && state.currentPage === 'sales') {
+      renderSalesPage(document.getElementById('main-content'));
+      document.getElementById('sale-customer-id').value = savedId;
+    } else if (state.currentPage === 'customers') {
+      renderCustomersTable();
+    }
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Error saving customer: ' + err.message, 'error');
+  }
+}
+
+function deleteCustomer(id) {
+  const c = state.customers.find(x => x.id === id);
+  if (!c) return;
+  confirmModal({
+    title: 'Delete Customer',
+    message: `Delete customer "${c.name}" (${c.customer_code})? Existing sales bills will retain the customer name text.`,
+    confirmText: 'Delete',
+    onConfirm: async () => {
+      try {
+        const { error } = await supabaseClient.from('customers').delete().eq('id', id);
+        if (error) throw error;
+        toast('Customer deleted.', 'success');
+        await loadAllData(true);
+        renderCustomersTable();
+      } catch (err) { toast('Delete failed: ' + err.message, 'error'); }
+    }
+  });
+}
+
+function viewCustomerHistory(id) {
+  const c = state.customers.find(x => x.id === id);
+  if (!c) return;
+  const rows = state.sales.filter(s => s.customer_id === id);
+  const totalSales = round2(rows.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+  const out = round2(Number(c.opening_balance || 0) + totalSales);
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold">${esc(c.name)} — Sales History</h3>
+          <p class="text-xs text-slate-500">Opening: ${formatINR(c.opening_balance)} | Total Sales: ${formatINR(totalSales)} | Outstanding: <strong>${formatINR(out)}</strong></p>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Bill No</th><th>Item</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Net</th></tr></thead>
+          <tbody>
+            ${rows.map(s => `
+              <tr>
+                <td>${formatDateDMY(s.bill_date)}</td>
+                <td class="font-medium text-brand-800">${esc(s.bill_no)}</td>
+                <td>${esc(s.item_name)}</td>
+                <td class="num">${formatNum(s.quantity, 3).replace(/\.000$/, '')}</td>
+                <td class="num">${formatINR(s.tax_amount)}</td>
+                <td class="num font-bold">${formatINR(s.net_amount)}</td>
+              </tr>
+            `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">No sales recorded for this customer.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `, 'modal-panel-lg');
+}
+
+// ============================================================================
+// 6. SUPPLIER MASTER
+// ============================================================================
+function renderSuppliersPage(el) {
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <input type="text" class="input-ctrl py-1.5 text-sm w-64" placeholder="Search suppliers..." value="${esc(state.tableState.suppliers.search)}" oninput="state.tableState.suppliers.search=this.value; state.tableState.suppliers.page=1; renderSuppliersTable();">
+        <div class="flex gap-2">
+          <button type="button" onclick="exportModuleExcel('suppliers')" class="btn btn-secondary btn-sm">Export Excel</button>
+          ${canWrite('supplier') ? `<button type="button" onclick="openSupplierModal()" class="btn btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Supplier</button>` : ''}
+        </div>
+      </div>
+      <div class="card p-4" id="suppliers-table-container"></div>
+    </div>
+  `;
+  renderSuppliersTable();
+}
+
+function renderSuppliersTable() {
+  const cont = document.getElementById('suppliers-table-container');
+  if (!cont) return;
+  const ts = state.tableState.suppliers;
+  const balMap = computeSupplierBalances();
+  const q = ts.search.toLowerCase();
+  let rows = state.suppliers.filter(s => !q || [s.supplier_code, s.name, s.mobile, s.email, s.gstin, s.state].join(' ').toLowerCase().includes(q));
+  rows.sort((a, b) => sortCompare(a, b, ts.sortKey, ts.sortDir));
+  const totalPages = Math.max(1, Math.ceil(rows.length / ts.pageSize));
+  ts.page = Math.min(ts.page, totalPages);
+  const pageRows = rows.slice((ts.page - 1) * ts.pageSize, ts.page * ts.pageSize);
+  const totalOut = round2(rows.reduce((a, s) => a + (balMap[s.id]?.outstanding || 0), 0));
+
+  cont.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${sortTh('suppliers', 'supplier_code', 'ID')}
+            ${sortTh('suppliers', 'name', 'Supplier Name')}
+            <th>Mobile</th>
+            <th>GSTIN</th>
+            <th>State</th>
+            <th class="num">Opening Bal</th>
+            <th class="num">Purchases</th>
+            <th class="num">Payable</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageRows.map(s => {
+            const b = balMap[s.id] || { opening: 0, purchases: 0, outstanding: 0 };
+            return `
+              <tr>
+                <td class="font-semibold text-brand-800">${esc(s.supplier_code)}</td>
+                <td class="font-medium">${esc(s.name)}</td>
+                <td>${esc(s.mobile || '—')}</td>
+                <td class="font-mono text-xs">${esc(s.gstin || '—')}</td>
+                <td>${esc(s.state || '—')} ${s.state_code ? `(${esc(s.state_code)})` : ''}</td>
+                <td class="num">${formatINR(b.opening)}</td>
+                <td class="num">${formatINR(b.purchases)}</td>
+                <td class="num font-bold ${b.outstanding > 0 ? 'text-red-700' : 'text-slate-700'}">${formatINR(b.outstanding)}</td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="viewSupplierHistory('${s.id}')" class="btn btn-ghost btn-sm" title="Purchase History"><i data-lucide="history" class="w-3.5 h-3.5"></i></button>
+                    ${canWrite('supplier') ? `<button type="button" onclick="openSupplierModal('${s.id}')" class="btn btn-ghost btn-sm text-brand-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                    ${canDelete('supplier') ? `<button type="button" onclick="deleteSupplier('${s.id}')" class="btn btn-ghost btn-sm text-red-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('') || `<tr><td colspan="9" class="text-center text-slate-400 py-8">No suppliers found. Click "Add Supplier" to create one.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${paginationBar('suppliers', rows.length, totalPages, `Total Payable: ${formatINR(totalOut)}`)}
+  `;
+  refreshIcons();
+}
+
+function openQuickSupplierModal(returnPrefix) {
+  openSupplierModal(null, returnPrefix);
+}
+
+function openSupplierModal(id = null, returnPrefix = null) {
+  const s = id ? state.suppliers.find(x => x.id === id) : null;
+  const code = s ? s.supplier_code : generateNextCode('SUP-', state.suppliers, 'supplier_code');
+  window.__partyReturnPrefix = returnPrefix;
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">${s ? 'Edit Supplier' : 'Add New Supplier'}</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <form onsubmit="saveSupplier(event, '${id || ''}')" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="label-txt">Supplier ID *</label><input id="sm-code" class="input-ctrl" value="${esc(code)}" required></div>
+          <div><label class="label-txt">Supplier Name *</label><input id="sm-name" class="input-ctrl" value="${esc(s?.name || '')}" required></div>
+          <div><label class="label-txt">Mobile Number</label><input id="sm-mobile" class="input-ctrl" value="${esc(s?.mobile || '')}"></div>
+          <div><label class="label-txt">Email Address</label><input type="email" id="sm-email" class="input-ctrl" value="${esc(s?.email || '')}"></div>
+          <div><label class="label-txt">GSTIN</label><input id="sm-gstin" class="input-ctrl uppercase font-mono" value="${esc(s?.gstin || '')}"></div>
+          <div><label class="label-txt">Opening Balance (₹)</label><input type="number" step="0.01" id="sm-opening" class="input-ctrl" value="${s?.opening_balance ?? 0}"></div>
+          <div><label class="label-txt">State</label><select id="sm-state" class="input-ctrl" onchange="autoFillStateCode(this,'sm-state-code')">${stateOptionsHTML(s?.state || 'Assam')}</select></div>
+          <div><label class="label-txt">State Code</label><input id="sm-state-code" class="input-ctrl" value="${esc(s?.state_code || '18')}"></div>
+        </div>
+        <div><label class="label-txt">Address</label><textarea id="sm-address" class="input-ctrl" rows="2">${esc(s?.address || '')}</textarea></div>
+        <div><label class="label-txt">Remarks</label><input id="sm-remarks" class="input-ctrl" value="${esc(s?.remarks || '')}"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">${s ? 'Update' : 'Save'} Supplier</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function saveSupplier(e, id) {
+  e.preventDefault();
+  const payload = {
+    business_id: state.profile.business_id,
+    supplier_code: document.getElementById('sm-code').value.trim(),
+    name: document.getElementById('sm-name').value.trim(),
+    mobile: document.getElementById('sm-mobile').value.trim(),
+    email: document.getElementById('sm-email').value.trim(),
+    gstin: document.getElementById('sm-gstin').value.trim().toUpperCase(),
+    opening_balance: round2(document.getElementById('sm-opening').value || 0),
+    state: document.getElementById('sm-state').value,
+    state_code: document.getElementById('sm-state-code').value.trim(),
+    address: document.getElementById('sm-address').value.trim(),
+    remarks: document.getElementById('sm-remarks').value.trim(),
+    updated_by: state.profile.id,
+    updated_by_name: state.profile.full_name || state.profile.username
+  };
+  try {
+    setSyncStatus('syncing');
+    let savedId = id;
+    if (id) {
+      const { error } = await supabaseClient.from('suppliers').update(payload).eq('id', id);
+      if (error) throw error;
+      toast('Supplier updated.', 'success');
+    } else {
+      payload.client_sync_id = genUUID();
+      payload.created_by = state.profile.id;
+      payload.created_by_name = state.profile.full_name || state.profile.username;
+      const { data, error } = await supabaseClient.from('suppliers').insert(payload).select().single();
+      if (error) throw error;
+      savedId = data.id;
+      toast('Supplier added.', 'success');
+    }
+    await loadAllData(true);
+    closeModal();
+    if (window.__partyReturnPrefix === 'pur' && state.currentPage === 'purchases') {
+      renderPurchasesPage(document.getElementById('main-content'));
+      document.getElementById('pur-supplier-id').value = savedId;
+    } else if (state.currentPage === 'suppliers') {
+      renderSuppliersTable();
+    }
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Error saving supplier: ' + err.message, 'error');
+  }
+}
+
+function deleteSupplier(id) {
+  const s = state.suppliers.find(x => x.id === id);
+  if (!s) return;
+  confirmModal({
+    title: 'Delete Supplier',
+    message: `Delete supplier "${s.name}" (${s.supplier_code})?`,
+    confirmText: 'Delete',
+    onConfirm: async () => {
+      try {
+        const { error } = await supabaseClient.from('suppliers').delete().eq('id', id);
+        if (error) throw error;
+        toast('Supplier deleted.', 'success');
+        await loadAllData(true);
+        renderSuppliersTable();
+      } catch (err) { toast('Delete failed: ' + err.message, 'error'); }
+    }
+  });
+}
+
+function viewSupplierHistory(id) {
+  const s = state.suppliers.find(x => x.id === id);
+  if (!s) return;
+  const rows = state.purchases.filter(p => p.supplier_id === id);
+  const totalP = round2(rows.reduce((a, r) => a + Number(r.net_amount || 0), 0));
+  const out = round2(Number(s.opening_balance || 0) + totalP);
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold">${esc(s.name)} — Purchase History</h3>
+          <p class="text-xs text-slate-500">Opening: ${formatINR(s.opening_balance)} | Total Purchases: ${formatINR(totalP)} | Payable: <strong>${formatINR(out)}</strong></p>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Bill No</th><th>Item</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Net</th></tr></thead>
+          <tbody>
+            ${rows.map(p => `
+              <tr>
+                <td>${formatDateDMY(p.bill_date)}</td>
+                <td class="font-medium text-brand-800">${esc(p.bill_no)}</td>
+                <td>${esc(p.item_name)}</td>
+                <td class="num">${formatNum(p.quantity, 3).replace(/\.000$/, '')}</td>
+                <td class="num">${formatINR(p.tax_amount)}</td>
+                <td class="num font-bold">${formatINR(p.net_amount)}</td>
+              </tr>
+            `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">No purchases recorded for this supplier.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `, 'modal-panel-lg');
+}
+
+// ============================================================================
+// 7. ITEM MASTER & AUTOMATIC STOCK
+// ============================================================================
+function renderItemsPage(el) {
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <input type="text" class="input-ctrl py-1.5 text-sm w-64" placeholder="Search items, code, category, quality..." value="${esc(state.tableState.items.search)}" oninput="state.tableState.items.search=this.value; state.tableState.items.page=1; renderItemsTable();">
+        <div class="flex gap-2">
+          <button type="button" onclick="exportModuleExcel('items')" class="btn btn-secondary btn-sm">Export Excel</button>
+          ${canWrite('item') ? `<button type="button" onclick="openItemModal()" class="btn btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Item</button>` : ''}
+        </div>
+      </div>
+      <div class="card p-4" id="items-table-container"></div>
+    </div>
+  `;
+  renderItemsTable();
+}
+
+function renderItemsTable() {
+  const cont = document.getElementById('items-table-container');
+  if (!cont) return;
+  const ts = state.tableState.items;
+  const stockMap = computeStockMap();
+  const q = ts.search.toLowerCase();
+  let rows = state.items.filter(i => !q || [i.item_code, i.name, i.category, i.quality, (i.qualities || []).join(' ')].join(' ').toLowerCase().includes(q));
+  rows.sort((a, b) => sortCompare(a, b, ts.sortKey, ts.sortDir));
+  const totalPages = Math.max(1, Math.ceil(rows.length / ts.pageSize));
+  ts.page = Math.min(ts.page, totalPages);
+  const pageRows = rows.slice((ts.page - 1) * ts.pageSize, ts.page * ts.pageSize);
+
+  cont.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${sortTh('items', 'item_code', 'ID / Code')}
+            ${sortTh('items', 'name', 'Item Name')}
+            <th>Category</th>
+            <th>Qualities</th>
+            <th>Unit</th>
+            <th class="num">Purchase Rate</th>
+            <th class="num">Sales Rate</th>
+            <th class="num">GST %</th>
+            <th class="num">Closing Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageRows.map(i => {
+            const st = stockMap[i.id] || { closing: 0 };
+            const qText = (Array.isArray(i.qualities) && i.qualities.length ? i.qualities.join(', ') : i.quality) || '—';
+            return `
+              <tr>
+                <td class="font-semibold text-brand-800">${esc(i.item_code)}</td>
+                <td class="font-medium">${esc(i.name)}</td>
+                <td>${esc(i.category || '—')}</td>
+                <td class="text-xs">${esc(qText)}</td>
+                <td>${esc(i.unit || 'Kg')}</td>
+                <td class="num">${formatINR(i.purchase_rate)}</td>
+                <td class="num">${formatINR(i.sales_rate)}</td>
+                <td class="num">${formatNum(i.gst_rate, 2)}%</td>
+                <td class="num font-bold ${st.closing < 0 ? 'text-red-600' : 'text-emerald-700'}">${formatNum(st.closing, 3).replace(/\.000$/, '')}</td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    ${canWrite('item') ? `<button type="button" onclick="openItemModal('${i.id}')" class="btn btn-ghost btn-sm text-brand-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                    ${canDelete('item') ? `<button type="button" onclick="deleteItem('${i.id}')" class="btn btn-ghost btn-sm text-red-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('') || `<tr><td colspan="10" class="text-center text-slate-400 py-8">No items found. Click "Add Item" to create one.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${paginationBar('items', rows.length, totalPages, `Total Items: ${rows.length}`)}
+  `;
+  refreshIcons();
+}
+
+function openQuickItemModal(returnPrefix) {
+  openItemModal(null, returnPrefix);
+}
+
+function openItemModal(id = null, returnPrefix = null) {
+  const it = id ? state.items.find(x => x.id === id) : null;
+  const code = it ? it.item_code : generateNextCode('ITM-', state.items, 'item_code');
+  const qStr = it ? (Array.isArray(it.qualities) && it.qualities.length ? it.qualities.join(', ') : (it.quality || '')) : '';
+  window.__itemReturnPrefix = returnPrefix;
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">${it ? 'Edit Item' : 'Add New Item'}</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <form onsubmit="saveItem(event, '${id || ''}')" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="label-txt">Item Code *</label><input id="im-code" class="input-ctrl" value="${esc(code)}" required></div>
+          <div><label class="label-txt">Item Name *</label><input id="im-name" class="input-ctrl" value="${esc(it?.name || '')}" required></div>
+          <div><label class="label-txt">Category</label><input id="im-category" class="input-ctrl" value="${esc(it?.category || '')}" placeholder="e.g. Tea, Hardware, Grocery"></div>
+          <div><label class="label-txt">Unit</label><input id="im-unit" class="input-ctrl" value="${esc(it?.unit || 'Kg')}" placeholder="Kg, Pcs, Box, Ltr"></div>
+          <div class="sm:col-span-2">
+            <label class="label-txt">Quality / Multiple Qualities (comma-separated)</label>
+            <input id="im-quality" class="input-ctrl" value="${esc(qStr)}" placeholder="e.g. BP, BOP, OF, PD, Dust">
+          </div>
+          <div><label class="label-txt">Purchase Rate (₹)</label><input type="number" step="0.01" min="0" id="im-prate" class="input-ctrl" value="${it?.purchase_rate ?? 0}"></div>
+          <div><label class="label-txt">Sales Rate (₹)</label><input type="number" step="0.01" min="0" id="im-srate" class="input-ctrl" value="${it?.sales_rate ?? 0}"></div>
+          <div><label class="label-txt">GST Rate (%)</label><input type="number" step="0.01" min="0" max="100" id="im-gst" class="input-ctrl" value="${it?.gst_rate ?? 0}"></div>
+          <div><label class="label-txt">Opening Stock</label><input type="number" step="0.001" id="im-stock" class="input-ctrl" value="${it?.opening_stock ?? 0}"></div>
+        </div>
+        <div><label class="label-txt">Remarks</label><input id="im-remarks" class="input-ctrl" value="${esc(it?.remarks || '')}"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">${it ? 'Update' : 'Save'} Item</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function saveItem(e, id) {
+  e.preventDefault();
+  const qRaw = document.getElementById('im-quality').value;
+  const qualities = qRaw.split(',').map(s => s.trim()).filter(Boolean);
+  const payload = {
+    business_id: state.profile.business_id,
+    item_code: document.getElementById('im-code').value.trim(),
+    name: document.getElementById('im-name').value.trim(),
+    category: document.getElementById('im-category').value.trim(),
+    unit: document.getElementById('im-unit').value.trim() || 'Kg',
+    quality: qualities[0] || '',
+    qualities,
+    purchase_rate: round2(document.getElementById('im-prate').value || 0),
+    sales_rate: round2(document.getElementById('im-srate').value || 0),
+    gst_rate: round2(document.getElementById('im-gst').value || 0),
+    opening_stock: Number(document.getElementById('im-stock').value || 0),
+    remarks: document.getElementById('im-remarks').value.trim(),
+    updated_by: state.profile.id,
+    updated_by_name: state.profile.full_name || state.profile.username
+  };
+  try {
+    setSyncStatus('syncing');
+    let savedId = id;
+    if (id) {
+      const { error } = await supabaseClient.from('items').update(payload).eq('id', id);
+      if (error) throw error;
+      toast('Item updated.', 'success');
+    } else {
+      payload.client_sync_id = genUUID();
+      payload.created_by = state.profile.id;
+      payload.created_by_name = state.profile.full_name || state.profile.username;
+      const { data, error } = await supabaseClient.from('items').insert(payload).select().single();
+      if (error) throw error;
+      savedId = data.id;
+      toast('Item added.', 'success');
+    }
+    await loadAllData(true);
+    closeModal();
+    if (window.__itemReturnPrefix === 'sale' && state.currentPage === 'sales') {
+      renderSalesPage(document.getElementById('main-content'));
+      document.getElementById('sale-item-id').value = savedId;
+      handleItemSelectAutoFill('sale');
+    } else if (window.__itemReturnPrefix === 'pur' && state.currentPage === 'purchases') {
+      renderPurchasesPage(document.getElementById('main-content'));
+      document.getElementById('pur-item-id').value = savedId;
+      handleItemSelectAutoFill('pur');
+    } else if (state.currentPage === 'items') {
+      renderItemsTable();
+    }
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Error saving item: ' + err.message, 'error');
+  }
+}
+
+function deleteItem(id) {
+  const it = state.items.find(x => x.id === id);
+  if (!it) return;
+  confirmModal({
+    title: 'Delete Item',
+    message: `Delete item "${it.name}" (${it.item_code})?`,
+    confirmText: 'Delete',
+    onConfirm: async () => {
+      try {
+        const { error } = await supabaseClient.from('items').delete().eq('id', id);
+        if (error) throw error;
+        toast('Item deleted.', 'success');
+        await loadAllData(true);
+        renderItemsTable();
+      } catch (err) { toast('Delete failed: ' + err.message, 'error'); }
+    }
+  });
+}
+
+// ============================================================================
+// TABLE SORTING & PAGINATION HELPERS
+// ============================================================================
+function sortCompare(a, b, key, dir) {
+  const va = a[key] ?? '';
+  const vb = b[key] ?? '';
+  const na = Number(va), nb = Number(vb);
+  let cmp = 0;
+  if (va !== '' && vb !== '' && !isNaN(na) && !isNaN(nb)) cmp = na - nb;
+  else cmp = String(va).localeCompare(String(vb), 'en-IN', { sensitivity: 'base' });
+  return dir === 'asc' ? cmp : -cmp;
+}
+
+function sortTh(tableKey, col, label, numeric = false) {
+  const ts = state.tableState[tableKey];
+  const active = ts.sortKey === col;
+  const arrow = active ? (ts.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+  return `<th class="sortable ${numeric ? 'num' : ''}" onclick="toggleSort('${tableKey}','${col}')">${esc(label)}${arrow}</th>`;
+}
+
+function toggleSort(tableKey, col) {
+  const ts = state.tableState[tableKey];
+  if (ts.sortKey === col) ts.sortDir = ts.sortDir === 'asc' ? 'desc' : 'asc';
+  else { ts.sortKey = col; ts.sortDir = 'asc'; }
+  refreshActiveTableOnly();
+}
+
+function paginationBar(tableKey, totalRows, totalPages, summaryText = '') {
+  const ts = state.tableState[tableKey];
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-slate-600">
+      <div>Showing <strong>${totalRows}</strong> records ${summaryText ? ` &bull; <strong class="text-brand-800">${esc(summaryText)}</strong>` : ''}</div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" class="btn btn-secondary btn-sm" ${ts.page <= 1 ? 'disabled' : ''} onclick="state.tableState['${tableKey}'].page--; refreshActiveTableOnly();">Prev</button>
+        <span class="px-2">Page ${ts.page} / ${totalPages}</span>
+        <button type="button" class="btn btn-secondary btn-sm" ${ts.page >= totalPages ? 'disabled' : ''} onclick="state.tableState['${tableKey}'].page++; refreshActiveTableOnly();">Next</button>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 8. REPORTS (ALL 12)
+// ============================================================================
+const REPORT_LIST = [
+  ['sales_register', 'Sales Register'],
+  ['purchase_register', 'Purchase Register'],
+  ['customer_wise_sales', 'Customer-wise Sales'],
+  ['supplier_wise_purchases', 'Supplier-wise Purchases'],
+  ['item_wise_sales', 'Item-wise Sales'],
+  ['item_wise_purchases', 'Item-wise Purchases'],
+  ['tax_gst', 'Tax / GST Report'],
+  ['discount', 'Discount Report'],
+  ['receivables', 'Receivables Report'],
+  ['payables', 'Payables Report'],
+  ['stock', 'Stock Report'],
+  ['daily_monthly', 'Daily & Monthly Summary']
+];
+
+function renderReportsPage(el) {
+  const rs = state.tableState.reports;
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap gap-1.5">
+          ${REPORT_LIST.map(([k, lbl]) => `
+            <button type="button" onclick="state.tableState.reports.activeReport='${k}'; renderReportsPage(document.getElementById('main-content'));" class="btn btn-sm ${rs.activeReport === k ? 'btn-primary' : 'btn-secondary'}">${esc(lbl)}</button>
+          `).join('')}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" class="input-ctrl py-1.5 text-xs w-48" placeholder="Search report..." value="${esc(rs.search)}" oninput="state.tableState.reports.search=this.value; renderActiveReportTable();">
+            <input type="date" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(rs.from)}" onchange="state.tableState.reports.from=this.value; renderActiveReportTable();">
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" class="input-ctrl py-1.5 text-xs w-auto" value="${esc(rs.to)}" onchange="state.tableState.reports.to=this.value; renderActiveReportTable();">
+            <button type="button" onclick="state.tableState.reports.from=''; state.tableState.reports.to=''; state.tableState.reports.search=''; renderReportsPage(document.getElementById('main-content'));" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="printActiveReport()" class="btn btn-secondary btn-sm"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print A4</button>
+            <button type="button" onclick="exportActiveReportExcel()" class="btn btn-secondary btn-sm"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel</button>
+            <button type="button" onclick="exportActiveReportPDF()" class="btn btn-primary btn-sm"><i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF</button>
+          </div>
+        </div>
+      </div>
+      <div class="card p-4" id="report-table-container"></div>
+    </div>
+  `;
+  renderActiveReportTable();
+}
+
+function buildReportData(reportKey, from, to, search) {
+  const q = (search || '').toLowerCase();
+  const fS = state.sales.filter(s => inDateRange(s.bill_date, from, to));
+  const fP = state.purchases.filter(p => inDateRange(p.bill_date, from, to));
+  let title = REPORT_LIST.find(r => r[0] === reportKey)?.[1] || 'Report';
+  let headers = [], rows = [], numCols = [], footer = '';
+
+  const filterRows = arr => q ? arr.filter(r => r.join(' ').toLowerCase().includes(q)) : arr;
+
+  switch (reportKey) {
+    case 'sales_register':
+      headers = ['Date', 'Bill No', 'Customer', 'Item', 'Quality', 'Qty', 'Rate', 'Gross', 'Discount', 'Tax', 'Net'];
+      numCols = [5, 6, 7, 8, 9, 10];
+      rows = filterRows(fS.map(s => [formatDateDMY(s.bill_date), s.bill_no, s.customer_name, s.item_name, s.quality || '-', round2(s.quantity), round2(s.rate), round2(s.gross_amount), round2(s.discount_amount), round2(s.tax_amount), round2(s.net_amount)]));
+      footer = `Total Sales: ${formatINR(rows.reduce((a, r) => a + r[10], 0))}`;
+      break;
+    case 'purchase_register':
+      headers = ['Date', 'Bill No', 'Supplier', 'Customer', 'Item', 'Qty', 'Rate', 'Gross', 'Disc Recd', 'Tax', 'Net'];
+      numCols = [5, 6, 7, 8, 9, 10];
+      rows = filterRows(fP.map(p => [formatDateDMY(p.bill_date), p.bill_no, p.supplier_name, p.customer_name || '-', p.item_name, round2(p.quantity), round2(p.rate), round2(p.gross_amount), round2(p.discount_amount), round2(p.tax_amount), round2(p.net_amount)]));
+      footer = `Total Purchases: ${formatINR(rows.reduce((a, r) => a + r[10], 0))}`;
+      break;
+    case 'customer_wise_sales': {
+      const m = {};
+      fS.forEach(s => {
+        if (!m[s.customer_name]) m[s.customer_name] = { bills: 0, qty: 0, gross: 0, disc: 0, tax: 0, net: 0 };
+        const x = m[s.customer_name]; x.bills++; x.qty += Number(s.quantity); x.gross += Number(s.gross_amount); x.disc += Number(s.discount_amount); x.tax += Number(s.tax_amount); x.net += Number(s.net_amount);
+      });
+      headers = ['Customer', 'Bills', 'Total Qty', 'Gross', 'Discount', 'Tax', 'Net Sales'];
+      numCols = [1, 2, 3, 4, 5, 6];
+      rows = filterRows(Object.entries(m).map(([k, v]) => [k, v.bills, round2(v.qty), round2(v.gross), round2(v.disc), round2(v.tax), round2(v.net)]));
+      footer = `Total: ${formatINR(rows.reduce((a, r) => a + r[6], 0))}`;
+      break;
+    }
+    case 'supplier_wise_purchases': {
+      const m = {};
+      fP.forEach(p => {
+        if (!m[p.supplier_name]) m[p.supplier_name] = { bills: 0, qty: 0, gross: 0, disc: 0, tax: 0, net: 0 };
+        const x = m[p.supplier_name]; x.bills++; x.qty += Number(p.quantity); x.gross += Number(p.gross_amount); x.disc += Number(p.discount_amount); x.tax += Number(p.tax_amount); x.net += Number(p.net_amount);
+      });
+      headers = ['Supplier', 'Bills', 'Total Qty', 'Gross', 'Disc Recd', 'Tax', 'Net Purchases'];
+      numCols = [1, 2, 3, 4, 5, 6];
+      rows = filterRows(Object.entries(m).map(([k, v]) => [k, v.bills, round2(v.qty), round2(v.gross), round2(v.disc), round2(v.tax), round2(v.net)]));
+      footer = `Total: ${formatINR(rows.reduce((a, r) => a + r[6], 0))}`;
+      break;
+    }
+    case 'item_wise_sales': {
+      const m = {};
+      fS.forEach(s => {
+        if (!m[s.item_name]) m[s.item_name] = { bills: 0, qty: 0, taxable: 0, tax: 0, net: 0 };
+        const x = m[s.item_name]; x.bills++; x.qty += Number(s.quantity); x.taxable += Number(s.taxable_amount); x.tax += Number(s.tax_amount); x.net += Number(s.net_amount);
+      });
+      headers = ['Item Name', 'Bills', 'Qty Sold', 'Taxable Amt', 'Tax Amt', 'Net Sales'];
+      numCols = [1, 2, 3, 4, 5];
+      rows = filterRows(Object.entries(m).map(([k, v]) => [k, v.bills, round2(v.qty), round2(v.taxable), round2(v.tax), round2(v.net)]));
+      footer = `Total: ${formatINR(rows.reduce((a, r) => a + r[5], 0))}`;
+      break;
+    }
+    case 'item_wise_purchases': {
+      const m = {};
+      fP.forEach(p => {
+        if (!m[p.item_name]) m[p.item_name] = { bills: 0, qty: 0, taxable: 0, tax: 0, net: 0 };
+        const x = m[p.item_name]; x.bills++; x.qty += Number(p.quantity); x.taxable += Number(p.taxable_amount); x.tax += Number(p.tax_amount); x.net += Number(p.net_amount);
+      });
+      headers = ['Item Name', 'Bills', 'Qty Purchased', 'Taxable Amt', 'Tax Amt', 'Net Purchases'];
+      numCols = [1, 2, 3, 4, 5];
+      rows = filterRows(Object.entries(m).map(([k, v]) => [k, v.bills, round2(v.qty), round2(v.taxable), round2(v.tax), round2(v.net)]));
+      footer = `Total: ${formatINR(rows.reduce((a, r) => a + r[5], 0))}`;
+      break;
+    }
+    case 'tax_gst': {
+      headers = ['Type', 'Date', 'Bill No', 'Party', 'Taxable Amt', 'GST %', 'Tax Amt', 'Net Amt'];
+      numCols = [4, 5, 6, 7];
+      const combined = [
+        ...fS.map(s => ['Sale', formatDateDMY(s.bill_date), s.bill_no, s.customer_name, round2(s.taxable_amount), round2(s.tax_rate), round2(s.tax_amount), round2(s.net_amount)]),
+        ...fP.map(p => ['Purchase', formatDateDMY(p.bill_date), p.bill_no, p.supplier_name, round2(p.taxable_amount), round2(p.tax_rate), round2(p.tax_amount), round2(p.net_amount)])
+      ];
+      rows = filterRows(combined);
+      const tCol = round2(fS.reduce((a, r) => a + Number(r.tax_amount), 0));
+      const tPd = round2(fP.reduce((a, r) => a + Number(r.tax_amount), 0));
+      footer = `GST Collected: ${formatINR(tCol)} | GST Paid: ${formatINR(tPd)} | Net GST: ${formatINR(tCol - tPd)}`;
+      break;
+    }
+    case 'discount': {
+      headers = ['Type', 'Date', 'Bill No', 'Party', 'Gross Amt', 'Disc Type', 'Disc Input', 'Disc Amount'];
+      numCols = [4, 6, 7];
+      const combined = [
+        ...fS.filter(s => Number(s.discount_amount) > 0).map(s => ['Allowed (Sale)', formatDateDMY(s.bill_date), s.bill_no, s.customer_name, round2(s.gross_amount), s.discount_type, round2(s.discount_input), round2(s.discount_amount)]),
+        ...fP.filter(p => Number(p.discount_amount) > 0).map(p => ['Received (Pur)', formatDateDMY(p.bill_date), p.bill_no, p.supplier_name, round2(p.gross_amount), p.discount_type, round2(p.discount_input), round2(p.discount_amount)])
+      ];
+      rows = filterRows(combined);
+      const dA = round2(fS.reduce((a, r) => a + Number(r.discount_amount), 0));
+      const dR = round2(fP.reduce((a, r) => a + Number(r.discount_amount), 0));
+      footer = `Discount Allowed: ${formatINR(dA)} | Discount Received: ${formatINR(dR)}`;
+      break;
+    }
+    case 'receivables': {
+      const bm = computeCustomerBalances();
+      headers = ['Customer ID', 'Customer Name', 'Mobile', 'State', 'Opening Bal', 'Total Sales', 'Outstanding'];
+      numCols = [4, 5, 6];
+      rows = filterRows(state.customers.map(c => {
+        const b = bm[c.id] || { opening: 0, sales: 0, outstanding: 0 };
+        return [c.customer_code, c.name, c.mobile || '-', c.state || '-', round2(b.opening), round2(b.sales), round2(b.outstanding)];
+      }));
+      footer = `Total Receivables: ${formatINR(rows.reduce((a, r) => a + r[6], 0))}`;
+      break;
+    }
+    case 'payables': {
+      const bm = computeSupplierBalances();
+      headers = ['Supplier ID', 'Supplier Name', 'Mobile', 'State', 'Opening Bal', 'Total Purchases', 'Payable'];
+      numCols = [4, 5, 6];
+      rows = filterRows(state.suppliers.map(s => {
+        const b = bm[s.id] || { opening: 0, purchases: 0, outstanding: 0 };
+        return [s.supplier_code, s.name, s.mobile || '-', s.state || '-', round2(b.opening), round2(b.purchases), round2(b.outstanding)];
+      }));
+      footer = `Total Payables: ${formatINR(rows.reduce((a, r) => a + r[6], 0))}`;
+      break;
+    }
+    case 'stock': {
+      const sm = computeStockMap();
+      headers = ['Item Code', 'Item Name', 'Category', 'Unit', 'Opening Stock', 'Purchased Qty', 'Sold Qty', 'Closing Stock'];
+      numCols = [4, 5, 6, 7];
+      rows = filterRows(state.items.map(i => {
+        const s = sm[i.id] || { opening: 0, purchased: 0, sold: 0, closing: 0 };
+        return [i.item_code, i.name, i.category || '-', i.unit || 'Kg', round2(s.opening), round2(s.purchased), round2(s.sold), round2(s.closing)];
+      }));
+      footer = `Total Items: ${rows.length}`;
+      break;
+    }
+    case 'daily_monthly': {
+      const m = {};
+      fS.forEach(s => {
+        const k = String(s.bill_date || '').slice(0, 7);
+        if (!m[k]) m[k] = { sBills: 0, sAmt: 0, pBills: 0, pAmt: 0, sTax: 0, pTax: 0 };
+        m[k].sBills++; m[k].sAmt += Number(s.net_amount); m[k].sTax += Number(s.tax_amount);
+      });
+      fP.forEach(p => {
+        const k = String(p.bill_date || '').slice(0, 7);
+        if (!m[k]) m[k] = { sBills: 0, sAmt: 0, pBills: 0, pAmt: 0, sTax: 0, pTax: 0 };
+        m[k].pBills++; m[k].pAmt += Number(p.net_amount); m[k].pTax += Number(p.tax_amount);
+      });
+      headers = ['Month (YYYY-MM)', 'Sale Bills', 'Sales Amt', 'Sale Tax', 'Pur Bills', 'Purchase Amt', 'Pur Tax', 'Net Diff'];
+      numCols = [1, 2, 3, 4, 5, 6, 7];
+      rows = filterRows(Object.keys(m).sort().reverse().map(k => {
+        const v = m[k];
+        return [k, v.sBills, round2(v.sAmt), round2(v.sTax), v.pBills, round2(v.pAmt), round2(v.pTax), round2(v.sAmt - v.pAmt)];
+      }));
+      footer = `Months: ${rows.length}`;
+      break;
+    }
+  }
+  return { title, headers, rows, numCols, footer };
+}
+
+function renderActiveReportTable() {
+  const cont = document.getElementById('report-table-container');
+  if (!cont) return;
+  const rs = state.tableState.reports;
+  const data = buildReportData(rs.activeReport, rs.from, rs.to, rs.search);
+  window.__activeReport = data;
+  cont.innerHTML = `
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-sm font-bold text-slate-900">${esc(data.title)}</h3>
+      <span class="text-xs font-semibold text-brand-800">${esc(data.footer)}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>${data.headers.map((h, idx) => `<th class="${data.numCols.includes(idx) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${data.rows.map(r => `<tr>${r.map((c, idx) => `<td class="${data.numCols.includes(idx) ? 'num' : ''}">${typeof c === 'number' && !data.headers[idx].includes('Bills') && !data.headers[idx].includes('Qty') && !data.headers[idx].includes('Stock') && !data.headers[idx].includes('%') ? formatINR(c) : esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${data.headers.length}" class="text-center text-slate-400 py-8">No records match the current report filters.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function printActiveReport() {
+  const d = window.__activeReport;
+  if (!d) return;
+  const biz = state.business || {};
+  const pa = document.getElementById('print-area');
+  pa.innerHTML = `
+    <div style="font-family:Inter,Arial,sans-serif;">
+      <h2 style="margin:0;color:#1e3a8a;">${esc(biz.name || 'Sales & Purchase Accounting')}</h2>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px;">${esc(d.title)} &bull; Generated: ${formatDateDMY(todayISO())} &bull; ${esc(d.footer)}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <thead><tr style="background:#eff6ff;">${d.headers.map(h => `<th style="border:1px solid #bfdbfe;padding:6px;text-align:left;">${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${d.rows.map(r => `<tr>${r.map((c, i) => `<td style="border:1px solid #cbd5e1;padding:5px;text-align:${d.numCols.includes(i) ? 'right' : 'left'};">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+      <div style="margin-top:16px;font-size:10px;color:#64748b;">Sales &amp; Purchase Accounting &bull; Developed by Monuj Kumar</div>
+    </div>
+  `;
+  pa.classList.remove('hidden');
+  window.print();
+  setTimeout(() => pa.classList.add('hidden'), 500);
+}
+
+function exportActiveReportExcel() {
+  const d = window.__activeReport;
+  if (!d || !window.XLSX) { toast('Excel library unavailable.', 'error'); return; }
+  const ws = XLSX.utils.aoa_to_sheet([d.headers, ...d.rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, d.title.slice(0, 30));
+  XLSX.writeFile(wb, `${d.title.replace(/[^a-zA-Z0-9]+/g, '_')}_${todayISO()}.xlsx`);
+}
+
+function exportActiveReportPDF() {
+  const d = window.__activeReport;
+  if (!d || !window.jspdf) { toast('PDF library unavailable.', 'error'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: d.headers.length > 7 ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  doc.setFontSize(14);
+  doc.setTextColor(30, 58, 138);
+  doc.text((state.business?.name || 'Sales & Purchase Accounting') + ' — ' + d.title, 14, 14);
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Date: ${formatDateDMY(todayISO())} | ${d.footer}`, 14, 20);
+  doc.autoTable({
+    startY: 25,
+    head: [d.headers],
+    body: d.rows,
+    styles: { fontSize: 8 },
+    headStyles: { fillColor: [29, 78, 216] }
+  });
+  doc.save(`${d.title.replace(/[^a-zA-Z0-9]+/g, '_')}_${todayISO()}.pdf`);
+}
+
+// ============================================================================
+// 9. MULTI-USER MANAGEMENT (ADMINISTRATOR)
+// ============================================================================
+function renderUsersPage(el) {
+  if (!isAdmin()) { el.innerHTML = `<div class="card p-6 text-sm text-red-700">Only Administrators can access Multi-User Management.</div>`; return; }
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Business Users &amp; Staff Accounts</h3>
+          <p class="text-xs text-slate-500">Assign roles, toggle active status, and control module permissions enforced by Supabase RLS.</p>
+        </div>
+        <button type="button" onclick="openAddStaffModal()" class="btn btn-primary btn-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> Add Staff User</button>
+      </div>
+      <div class="card p-4">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Permissions</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              ${state.users.map(u => `
+                <tr>
+                  <td class="font-semibold">${esc(u.full_name)}</td>
+                  <td class="font-mono text-xs">${esc(u.username)}</td>
+                  <td>${esc(u.email)}</td>
+                  <td><span class="badge badge-blue">${esc(u.role)}</span></td>
+                  <td class="text-xs">${MODULES.filter(m => u.role === 'Administrator' || (u.permissions && u.permissions[m])).map(m => MODULE_LABELS[m]).join(', ') || 'None'}</td>
+                  <td><span class="badge ${u.is_active ? 'badge-green' : 'badge-red'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+                  <td>
+                    <button type="button" onclick="openEditUserModal('${u.id}')" class="btn btn-secondary btn-sm">Manage</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openAddStaffModal() {
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Add Staff User</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <form onsubmit="createStaffUser(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="label-txt">Full Name *</label><input id="nu-name" class="input-ctrl" required></div>
+          <div><label class="label-txt">Username *</label><input id="nu-username" class="input-ctrl" required pattern="[a-zA-Z0-9._-]{3,30}"></div>
+          <div><label class="label-txt">Email *</label><input type="email" id="nu-email" class="input-ctrl" required></div>
+          <div><label class="label-txt">Mobile</label><input id="nu-mobile" class="input-ctrl"></div>
+          <div><label class="label-txt">Temporary Password *</label><input type="password" id="nu-pass" class="input-ctrl" minlength="6" required></div>
+          <div>
+            <label class="label-txt">Role *</label>
+            <select id="nu-role" class="input-ctrl" onchange="applyRoleDefaultCheckboxes('nu', this.value)">
+              <option>Data Entry Operator</option>
+              <option>Manager</option>
+              <option>Viewer</option>
+              <option>Administrator</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label-txt">Module Permissions</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-50 rounded-lg border">
+            ${MODULES.map(m => `
+              <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" id="nu-perm-${m}" ${ROLE_DEFAULT_PERMS['Data Entry Operator'][m] ? 'checked' : ''} class="rounded text-brand-700">
+                ${MODULE_LABELS[m]}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Staff Account</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+function applyRoleDefaultCheckboxes(prefix, role) {
+  const defs = ROLE_DEFAULT_PERMS[role] || {};
+  MODULES.forEach(m => {
+    const cb = document.getElementById(`${prefix}-perm-${m}`);
+    if (cb) cb.checked = Boolean(defs[m]);
+  });
+}
+
+async function createStaffUser(e) {
+  e.preventDefault();
+  const { url, key } = getSupabaseConfig();
+  const perms = {};
+  MODULES.forEach(m => { perms[m] = Boolean(document.getElementById('nu-perm-' + m).checked); });
+
+  const role = document.getElementById('nu-role').value;
+  try {
+    // Use a secondary non-persisting client so the Admin session stays logged in
+    const tempClient = window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await tempClient.auth.signUp({
+      email: document.getElementById('nu-email').value.trim(),
+      password: document.getElementById('nu-pass').value,
+      options: {
+        data: {
+          business_id: state.profile.business_id,
+          full_name: document.getElementById('nu-name').value.trim(),
+          username: document.getElementById('nu-username').value.trim().toLowerCase(),
+          mobile: document.getElementById('nu-mobile').value.trim(),
+          role,
+          permissions: perms
+        }
+      }
+    });
+    if (error) throw error;
+    toast('Staff user created! Verification email sent.', 'success');
+    closeModal();
+    await loadAllData(true);
+    renderUsersPage(document.getElementById('main-content'));
+  } catch (err) {
+    toast('Failed to create staff user: ' + err.message, 'error');
+  }
+}
+
+function openEditUserModal(userId) {
+  const u = state.users.find(x => x.id === userId);
+  if (!u) return;
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Manage User: ${esc(u.full_name)}</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <form onsubmit="updateStaffUser(event, '${u.id}')" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="label-txt">Role</label>
+            <select id="eu-role" class="input-ctrl" onchange="applyRoleDefaultCheckboxes('eu', this.value)">
+              ${['Administrator', 'Manager', 'Data Entry Operator', 'Viewer'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="label-txt">Account Status</label>
+            <select id="eu-active" class="input-ctrl">
+              <option value="true" ${u.is_active ? 'selected' : ''}>Active</option>
+              <option value="false" ${!u.is_active ? 'selected' : ''}>Deactivated</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label-txt">Module Permissions</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-50 rounded-lg border">
+            ${MODULES.map(m => `
+              <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" id="eu-perm-${m}" ${(u.permissions && u.permissions[m]) ? 'checked' : ''} class="rounded text-brand-700">
+                ${MODULE_LABELS[m]}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function updateStaffUser(e, userId) {
+  e.preventDefault();
+  const perms = {};
+  MODULES.forEach(m => { perms[m] = Boolean(document.getElementById('eu-perm-' + m).checked); });
+  const role = document.getElementById('eu-role').value;
+  const is_active = document.getElementById('eu-active').value === 'true';
+  try {
+    const { error } = await supabaseClient.from('user_profiles').update({ role, is_active, permissions: perms }).eq('id', userId);
+    if (error) throw error;
+    toast('User permissions updated.', 'success');
+    closeModal();
+    await loadAllData(true);
+    renderUsersPage(document.getElementById('main-content'));
+  } catch (err) {
+    toast('Update failed: ' + err.message, 'error');
+  }
+}
+
+// ============================================================================
+// 10. BACKUP & RESTORE (JSON, EXCEL, TEMPLATES, PDF)
+// ============================================================================
+function renderBackupPage(el) {
+  el.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- JSON Backup & Restore -->
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 bg-brand-50 text-brand-700 rounded-lg flex items-center justify-center"><i data-lucide="file-json" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">JSON Database Backup &amp; Restore</h3>
+            <p class="text-xs text-slate-500">Full business backup or individual module exports with validation.</p>
+          </div>
+        </div>
+        ${can('backup') ? `
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportJSONBackup('all')" class="btn btn-primary btn-sm">Download Full JSON Backup</button>
+          <button type="button" onclick="exportJSONBackup('sales')" class="btn btn-secondary btn-sm">Sales</button>
+          <button type="button" onclick="exportJSONBackup('purchases')" class="btn btn-secondary btn-sm">Purchases</button>
+          <button type="button" onclick="exportJSONBackup('customers')" class="btn btn-secondary btn-sm">Customers</button>
+          <button type="button" onclick="exportJSONBackup('suppliers')" class="btn btn-secondary btn-sm">Suppliers</button>
+          <button type="button" onclick="exportJSONBackup('items')" class="btn btn-secondary btn-sm">Items</button>
+        </div>` : ''}
+        ${can('restore') ? `
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <label class="label-txt">Restore from JSON Backup File</label>
+          <input type="file" id="json-restore-file" accept=".json,application/json" class="input-ctrl text-xs">
+          <label class="flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" id="json-replace-confirm" class="rounded">
+            Replace matching existing records (safe upsert — never deletes unrelated records)
+          </label>
+          <button type="button" onclick="handleJSONRestore()" class="btn btn-secondary btn-sm">Validate &amp; Restore JSON</button>
+        </div>` : ''}
+      </div>
+
+      <!-- Excel Export, Templates & Import -->
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Excel (.xlsx) Export, Templates &amp; Import</h3>
+            <p class="text-xs text-slate-500">Export full workbook, download templates, or import with column mapping.</p>
+          </div>
+        </div>
+        ${can('backup') ? `
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-600">Export Data</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportFullExcelWorkbook()" class="btn btn-primary btn-sm">Full Workbook (.xlsx)</button>
+            <button type="button" onclick="exportModuleExcel('sales')" class="btn btn-secondary btn-sm">Sales</button>
+            <button type="button" onclick="exportModuleExcel('purchases')" class="btn btn-secondary btn-sm">Purchases</button>
+            <button type="button" onclick="exportModuleExcel('customers')" class="btn btn-secondary btn-sm">Customers</button>
+            <button type="button" onclick="exportModuleExcel('suppliers')" class="btn btn-secondary btn-sm">Suppliers</button>
+            <button type="button" onclick="exportModuleExcel('items')" class="btn btn-secondary btn-sm">Items</button>
+          </div>
+          <div class="text-xs font-semibold text-slate-600 pt-2">Download Excel Templates</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadExcelTemplate('customers')" class="btn btn-ghost btn-sm border">Customers Template</button>
+            <button type="button" onclick="downloadExcelTemplate('suppliers')" class="btn btn-ghost btn-sm border">Suppliers Template</button>
+            <button type="button" onclick="downloadExcelTemplate('items')" class="btn btn-ghost btn-sm border">Items Template</button>
+            <button type="button" onclick="downloadExcelTemplate('sales')" class="btn btn-ghost btn-sm border">Sales Template</button>
+            <button type="button" onclick="downloadExcelTemplate('purchases')" class="btn btn-ghost btn-sm border">Purchases Template</button>
+          </div>
+        </div>` : ''}
+        ${can('restore') ? `
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <label class="label-txt">Import Excel (.xlsx) with Column Mapping</label>
+          <div class="flex flex-wrap gap-2">
+            <select id="xls-import-module" class="input-ctrl text-xs w-40">
+              <option value="customers">Customers</option>
+              <option value="suppliers">Suppliers</option>
+              <option value="items">Items</option>
+            </select>
+            <input type="file" id="xls-import-file" accept=".xlsx,.xls,.csv" class="input-ctrl text-xs flex-1" onchange="parseExcelForMapping(this)">
+          </div>
+          <div id="xls-mapping-area"></div>
+        </div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportJSONBackup(scope) {
+  const payload = {
+    app: 'Sales & Purchase Accounting',
+    version: '1.0',
+    exported_at: new Date().toISOString(),
+    business: state.business?.name || '',
+    data: scope === 'all' ? {
+      customers: state.customers,
+      suppliers: state.suppliers,
+      items: state.items,
+      sales: state.sales,
+      purchases: state.purchases
+    } : { [scope]: state[scope] || [] }
+  };
+  downloadBlob(JSON.stringify(payload, null, 2), `SPA_Backup_${scope}_${todayISO()}.json`, 'application/json');
+  toast(`JSON backup (${scope}) exported.`, 'success');
+}
+
+async function handleJSONRestore() {
+  const inp = document.getElementById('json-restore-file');
+  if (!inp.files || !inp.files[0]) { toast('Select a JSON backup file first.', 'error'); return; }
+  const text = await inp.files[0].text();
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+    if (!parsed || typeof parsed.data !== 'object') throw new Error('Invalid backup structure.');
+  } catch (err) {
+    toast('Backup validation failed: ' + err.message, 'error');
+    return;
+  }
+  const counts = ['customers', 'suppliers', 'items', 'sales', 'purchases']
+    .filter(k => Array.isArray(parsed.data[k]))
+    .map(k => `${k}: ${parsed.data[k].length}`).join(', ');
+  confirmModal({
+    title: 'Confirm JSON Restore',
+    message: `Validated backup (${counts}). Proceed to sync records into Supabase without duplicating?`,
+    confirmText: 'Restore Now',
+    danger: false,
+    onConfirm: async () => {
+      try {
+        setSyncStatus('syncing');
+        const bizId = state.profile.business_id;
+        for (const tbl of ['customers', 'suppliers', 'items', 'sales', 'purchases']) {
+          const rows = parsed.data[tbl];
+          if (!Array.isArray(rows) || !rows.length) continue;
+          const cleanRows = rows.map(r => {
+            const copy = { ...r, business_id: bizId };
+            if (!copy.client_sync_id) copy.client_sync_id = genUUID();
+            return copy;
+          });
+          const { error } = await supabaseClient.from(tbl).upsert(cleanRows, { onConflict: 'client_sync_id', ignoreDuplicates: true });
+          if (error) throw new Error(`${tbl}: ${error.message}`);
+        }
+        await loadAllData(true);
+        toast('Backup restored successfully to Supabase!', 'success');
+      } catch (err) {
+        setSyncStatus('failed');
+        toast('Restore error: ' + err.message, 'error');
+      }
+    }
+  });
+}
+
+function exportModuleExcel(mod) {
+  if (!window.XLSX) { toast('Excel library unavailable.', 'error'); return; }
+  const list = state[mod] || [];
+  const ws = XLSX.utils.json_to_sheet(list.length ? list : [{}]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
+  XLSX.writeFile(wb, `SPA_${mod}_${todayISO()}.xlsx`);
+}
+
+function exportFullExcelWorkbook() {
+  if (!window.XLSX) { toast('Excel library unavailable.', 'error'); return; }
+  const wb = XLSX.utils.book_new();
+  ['customers', 'suppliers', 'items', 'sales', 'purchases'].forEach(mod => {
+    const ws = XLSX.utils.json_to_sheet(state[mod].length ? state[mod] : [{}]);
+    XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
+  });
+  XLSX.writeFile(wb, `SPA_Full_Backup_${todayISO()}.xlsx`);
+  toast('Full Excel workbook exported.', 'success');
+}
+
+const EXCEL_TEMPLATES = {
+  customers: ['customer_code', 'name', 'mobile', 'email', 'address', 'gstin', 'state', 'state_code', 'opening_balance', 'remarks'],
+  suppliers: ['supplier_code', 'name', 'mobile', 'email', 'address', 'gstin', 'state', 'state_code', 'opening_balance', 'remarks'],
+  items: ['item_code', 'name', 'category', 'quality', 'unit', 'purchase_rate', 'sales_rate', 'gst_rate', 'opening_stock', 'remarks'],
+  sales: ['bill_no', 'bill_date', 'customer_name', 'item_name', 'quality', 'quantity', 'rate', 'discount_type', 'discount_input', 'tax_rate', 'remarks'],
+  purchases: ['bill_no', 'bill_date', 'supplier_name', 'customer_name', 'item_name', 'quality', 'quantity', 'rate', 'discount_type', 'discount_input', 'tax_rate', 'remarks']
+};
+
+function downloadExcelTemplate(mod) {
+  if (!window.XLSX) return;
+  const ws = XLSX.utils.aoa_to_sheet([EXCEL_TEMPLATES[mod]]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, mod + '_template');
+  XLSX.writeFile(wb, `${mod}_template.xlsx`);
+}
+
+async function parseExcelForMapping(inp) {
+  if (!inp.files || !inp.files[0] || !window.XLSX) return;
+  const mod = document.getElementById('xls-import-module').value;
+  const buf = await inp.files[0].arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+  if (!json.length) { toast('No data rows found in Excel file.', 'error'); return; }
+  const headers = Object.keys(json[0]);
+  state.excelImportState = { module: mod, headers, rows: json };
+
+  const targetCols = EXCEL_TEMPLATES[mod];
+  const area = document.getElementById('xls-mapping-area');
+  area.innerHTML = `
+    <div class="p-3 bg-slate-50 border rounded-lg space-y-2 mt-2">
+      <div class="text-xs font-bold text-slate-700">Map Columns (${json.length} rows detected for ${mod})</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        ${targetCols.map(col => `
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-medium text-slate-700">${esc(col)}</span>
+            <select id="map-col-${col}" class="input-ctrl py-1 text-xs w-36">
+              <option value="">-- Skip --</option>
+              ${headers.map(h => `<option value="${esc(h)}" ${h.toLowerCase() === col.toLowerCase() ? 'selected' : ''}>${esc(h)}</option>`).join('')}
+            </select>
+          </div>
+        `).join('')}
+      </div>
+      <button type="button" onclick="executeExcelImport()" class="btn btn-primary btn-sm mt-2">Import ${json.length} Rows to Supabase</button>
+    </div>
+  `;
+}
+
+async function executeExcelImport() {
+  const { module: mod, rows } = state.excelImportState;
+  const targetCols = EXCEL_TEMPLATES[mod];
+  const bizId = state.profile.business_id;
+  const payloadRows = rows.map(r => {
+    const obj = {
+      business_id: bizId,
+      client_sync_id: genUUID(),
+      created_by: state.profile.id,
+      created_by_name: state.profile.full_name || state.profile.username
+    };
+    targetCols.forEach(col => {
+      const sel = document.getElementById('map-col-' + col)?.value;
+      if (sel && r[sel] !== undefined) obj[col] = r[sel];
+    });
+    if (mod === 'items' && obj.quality) obj.qualities = String(obj.quality).split(',').map(s => s.trim()).filter(Boolean);
+    return obj;
+  }).filter(o => o.name);
+
+  if (!payloadRows.length) { toast('No valid rows (missing required "name" mapping).', 'error'); return; }
+  try {
+    setSyncStatus('syncing');
+    const { error } = await supabaseClient.from(mod).insert(payloadRows);
+    if (error) throw error;
+    await loadAllData(true);
+    toast(`Imported ${payloadRows.length} ${mod} to Supabase.`, 'success');
+    document.getElementById('xls-mapping-area').innerHTML = '';
+  } catch (err) {
+    setSyncStatus('failed');
+    toast('Excel import failed: ' + err.message, 'error');
+  }
+}
+
+// ============================================================================
+// 11. PROFILE, BUSINESS SETTINGS, CHANGE PASSWORD & SQL GUIDE
+// ============================================================================
+function renderProfilePage(el) {
+  const p = state.profile || {};
+  const b = state.business || {};
+  el.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-4">User Profile</h3>
+        <form onsubmit="saveUserProfile(event)" class="space-y-3">
+          <div><label class="label-txt">Full Name</label><input id="pf-name" class="input-ctrl" value="${esc(p.full_name || '')}" required></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="label-txt">Username</label><input class="input-ctrl" value="${esc(p.username || '')}" readonly></div>
+            <div><label class="label-txt">Role</label><input class="input-ctrl" value="${esc(p.role || '')}" readonly></div>
+          </div>
+          <div><label class="label-txt">Email</label><input class="input-ctrl" value="${esc(p.email || '')}" readonly></div>
+          <div><label class="label-txt">Mobile Number</label><input id="pf-mobile" class="input-ctrl" value="${esc(p.mobile || '')}"></div>
+          <button type="submit" class="btn btn-primary btn-sm">Update Profile</button>
+        </form>
+      </div>
+
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-4">Change Password</h3>
+        <form onsubmit="handleChangePassword(event)" class="space-y-3">
+          <div><label class="label-txt">New Password (min 6 chars)</label><input type="password" id="cp-new" class="input-ctrl" minlength="6" required></div>
+          <div><label class="label-txt">Confirm New Password</label><input type="password" id="cp-confirm" class="input-ctrl" minlength="6" required></div>
+          <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+        </form>
+      </div>
+
+      ${isAdmin() ? `
+      <div class="card p-5 lg:col-span-2">
+        <h3 class="text-sm font-bold text-slate-900 mb-4">Business / Company Details (Printed on Invoices)</h3>
+        <form onsubmit="saveBusinessDetails(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div><label class="label-txt">Business Name *</label><input id="bz-name" class="input-ctrl" value="${esc(b.name || '')}" required></div>
+          <div><label class="label-txt">GSTIN</label><input id="bz-gstin" class="input-ctrl uppercase font-mono" value="${esc(b.gstin || '')}"></div>
+          <div><label class="label-txt">Phone</label><input id="bz-phone" class="input-ctrl" value="${esc(b.phone || '')}"></div>
+          <div><label class="label-txt">Email</label><input type="email" id="bz-email" class="input-ctrl" value="${esc(b.email || '')}"></div>
+          <div><label class="label-txt">State</label><select id="bz-state" class="input-ctrl" onchange="autoFillStateCode(this,'bz-state-code')">${stateOptionsHTML(b.state || 'Assam')}</select></div>
+          <div><label class="label-txt">State Code</label><input id="bz-state-code" class="input-ctrl" value="${esc(b.state_code || '18')}"></div>
+          <div class="sm:col-span-2 lg:col-span-3"><label class="label-txt">Address</label><input id="bz-address" class="input-ctrl" value="${esc(b.address || '')}"></div>
+          <div class="sm:col-span-2 lg:col-span-3 flex justify-between items-center pt-2">
+            <button type="button" onclick="openSupabaseConfigModal()" class="btn btn-secondary btn-sm">Supabase Connection Settings</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Business Details</button>
+          </div>
+        </form>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+async function saveUserProfile(e) {
+  e.preventDefault();
+  try {
+    const full_name = document.getElementById('pf-name').value.trim();
+    const mobile = document.getElementById('pf-mobile').value.trim();
+    const { error } = await supabaseClient.from('user_profiles').update({ full_name, mobile }).eq('id', state.profile.id);
+    if (error) throw error;
+    state.profile.full_name = full_name;
+    state.profile.mobile = mobile;
+    document.getElementById('sidebar-user-name').textContent = full_name;
+    toast('Profile updated.', 'success');
+  } catch (err) { toast('Update failed: ' + err.message, 'error'); }
+}
+
+async function handleChangePassword(e) {
+  e.preventDefault();
+  const pw = document.getElementById('cp-new').value;
+  const cf = document.getElementById('cp-confirm').value;
+  if (pw !== cf) { toast('Passwords do not match.', 'error'); return; }
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pw });
+    if (error) throw error;
+    e.target.reset();
+    toast('Password updated successfully.', 'success');
+  } catch (err) { toast('Password update failed: ' + err.message, 'error'); }
+}
+
+async function saveBusinessDetails(e) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('bz-name').value.trim(),
+    gstin: document.getElementById('bz-gstin').value.trim().toUpperCase(),
+    phone: document.getElementById('bz-phone').value.trim(),
+    email: document.getElementById('bz-email').value.trim(),
+    state: document.getElementById('bz-state').value,
+    state_code: document.getElementById('bz-state-code').value.trim(),
+    address: document.getElementById('bz-address').value.trim()
+  };
+  try {
+    const { error } = await supabaseClient.from('businesses').update(payload).eq('id', state.business.id);
+    if (error) throw error;
+    state.business = { ...state.business, ...payload };
+    document.getElementById('sidebar-business-name').textContent = payload.name;
+    toast('Business details saved.', 'success');
+  } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+}
+
+function openSqlGuideModal() {
+  openModal(`
+    <div class="p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">Supabase SQL Setup Guide</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <ol class="list-decimal list-inside text-sm text-slate-700 space-y-1.5">
+        <li>Create a project at <strong>supabase.com</strong>.</li>
+        <li>Open <strong>SQL Editor</strong> and run <code>supabase/schema.sql</code> from the provided project zip.</li>
+        <li>Run <code>supabase/rls_policies.sql</code> next to enable Row Level Security &amp; username login.</li>
+        <li>In <strong>Project Settings &rarr; API</strong>, copy your <strong>Project URL</strong> and <strong>Anon Key</strong>.</li>
+        <li>Click <strong>Configure Supabase</strong> on the sign-in screen and paste both values.</li>
+      </ol>
+      <div class="flex justify-end pt-2">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal(); openSupabaseConfigModal();">Configure Supabase Now</button>
+      </div>
+    </div>
+  `);
+}
+
+// ============================================================================
+// INIT
+// ============================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  refreshIcons();
+  initSupabase();
+  if (window.location.hash && window.location.hash.includes('type=recovery')) {
+    switchAuthMode('reset');
+  }
+});
+</script>
+</body>
+</html>
