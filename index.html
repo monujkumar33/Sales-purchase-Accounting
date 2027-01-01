@@ -162,8 +162,9 @@
               </button>
             </div>
           </div>
-          <div class="flex items-center justify-end text-xs">
-            <button type="button" onclick="switchAuthMode('forgot')" class="text-brand-700 hover:underline font-semibold">Forgot password?</button>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">Trouble signing in?</span>
+            <button type="button" onclick="switchAuthMode('forgot')" class="text-brand-700 hover:underline font-semibold">Reset password?</button>
           </div>
           <button type="submit" id="btn-login-submit" class="btn btn-primary w-full py-2.5">Sign In</button>
         </form>
@@ -210,14 +211,17 @@
           <button type="submit" id="btn-reg-submit" class="btn btn-primary w-full py-2.5 mt-1">Create Account</button>
         </form>
 
-        <!-- Forgot Password Form -->
+        <!-- Reset / Forgot Password Form -->
         <form id="form-forgot" class="space-y-4 hidden" onsubmit="handleForgotPassword(event)">
-          <p class="text-xs text-slate-600">Enter your registered email address and we'll send you a secure link to reset your password.</p>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Reset Password</h2>
+            <p class="text-xs text-slate-600 mt-1">Enter your registered email address and Supabase will send you a secure link to set a new password.</p>
+          </div>
           <div>
             <label class="label-txt" for="forgot-email">Registered Email Address</label>
-            <input type="email" id="forgot-email" class="input-ctrl" placeholder="you@example.com" required>
+            <input type="email" id="forgot-email" class="input-ctrl" placeholder="you@example.com" required autocomplete="email">
           </div>
-          <button type="submit" class="btn btn-primary w-full py-2.5">Send Password Reset Link</button>
+          <button type="submit" id="btn-forgot-submit" class="btn btn-primary w-full py-2.5">Send Reset Password Link</button>
           <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
         </form>
 
@@ -237,9 +241,15 @@
           </div>
           <div>
             <label class="label-txt" for="reset-confirm-password">Confirm New Password</label>
-            <input type="password" id="reset-confirm-password" class="input-ctrl" minlength="6" required>
+            <div class="relative">
+              <input type="password" id="reset-confirm-password" class="input-ctrl pr-10" minlength="6" required>
+              <button type="button" onclick="togglePasswordVisibility('reset-confirm-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Show password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
-          <button type="submit" class="btn btn-primary w-full py-2.5">Update Password</button>
+          <button type="submit" id="btn-reset-submit" class="btn btn-primary w-full py-2.5">Update Password</button>
+          <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
         </form>
 
         <div id="auth-message" class="mt-4 hidden text-xs p-3 rounded-lg"></div>
@@ -960,13 +970,20 @@ async function handleForgotPassword(e) {
   e.preventDefault();
   if (!supabaseClient) { openSupabaseConfigModal(); return; }
   const email = document.getElementById('forgot-email').value.trim();
+  const btn = document.getElementById('btn-forgot-submit');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
   try {
-    const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    const opts = {};
+    if (/^https?:\/\//i.test(window.location.origin || '')) {
+      opts.redirectTo = window.location.origin + window.location.pathname;
+    }
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, opts);
     if (error) throw error;
     showAuthMsg('Password reset link sent to ' + email + '. Please check your inbox (and spam folder).', 'success');
   } catch (err) {
     showAuthMsg(err.message || 'Could not send reset email.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Send Reset Password Link'; }
   }
 }
 
@@ -988,13 +1005,18 @@ async function handleResetPassword(e) {
   const pw = document.getElementById('reset-new-password').value;
   const cf = document.getElementById('reset-confirm-password').value;
   if (pw !== cf) { showAuthMsg('Passwords do not match.', 'error'); return; }
+  const btn = document.getElementById('btn-reset-submit');
+  if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
   try {
     const { error } = await supabaseClient.auth.updateUser({ password: pw });
     if (error) throw error;
     toast('Password updated successfully! Please sign in.', 'success');
+    e.target.reset();
     switchAuthMode('login');
   } catch (err) {
     showAuthMsg(err.message || 'Failed to update password.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Update Password'; }
   }
 }
 
