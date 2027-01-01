@@ -138,13 +138,7 @@
         <p class="text-brand-200 text-xs mt-1">Online GST Billing, Inventory &amp; Ledger Sync</p>
       </div>
 
-      <!-- Supabase Status Banner -->
-      <div id="auth-db-banner" class="px-6 py-3 border-b flex items-center justify-between gap-2 text-xs bg-slate-50">
-        <span id="auth-db-status" class="flex items-center gap-1.5 font-medium text-slate-700">
-          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Checking Supabase connection...
-        </span>
-        <button type="button" onclick="openSupabaseConfigModal()" class="text-brand-700 font-semibold hover:underline whitespace-nowrap">Configure Supabase</button>
-      </div>
+
 
       <div class="p-6">
         <!-- Auth Tabs -->
@@ -168,8 +162,7 @@
               </button>
             </div>
           </div>
-          <div class="flex items-center justify-between text-xs">
-            <button type="button" onclick="switchAuthMode('resend')" class="text-slate-600 hover:text-brand-700 font-medium">Resend verification?</button>
+          <div class="flex items-center justify-end text-xs">
             <button type="button" onclick="switchAuthMode('forgot')" class="text-brand-700 hover:underline font-semibold">Forgot password?</button>
           </div>
           <button type="submit" id="btn-login-submit" class="btn btn-primary w-full py-2.5">Sign In</button>
@@ -214,7 +207,7 @@
             <label class="label-txt" for="reg-confirm">Confirm Password</label>
             <input type="password" id="reg-confirm" class="input-ctrl" placeholder="Re-enter password" required minlength="6">
           </div>
-          <button type="submit" id="btn-reg-submit" class="btn btn-primary w-full py-2.5 mt-1">Register &amp; Send Verification Email</button>
+          <button type="submit" id="btn-reg-submit" class="btn btn-primary w-full py-2.5 mt-1">Create Account</button>
         </form>
 
         <!-- Forgot Password Form -->
@@ -225,17 +218,6 @@
             <input type="email" id="forgot-email" class="input-ctrl" placeholder="you@example.com" required>
           </div>
           <button type="submit" class="btn btn-primary w-full py-2.5">Send Password Reset Link</button>
-          <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
-        </form>
-
-        <!-- Resend Verification Form -->
-        <form id="form-resend" class="space-y-4 hidden" onsubmit="handleResendVerification(event)">
-          <p class="text-xs text-slate-600">Didn't receive your verification email? Enter your email below to resend it.</p>
-          <div>
-            <label class="label-txt" for="resend-email">Registered Email Address</label>
-            <input type="email" id="resend-email" class="input-ctrl" placeholder="you@example.com" required>
-          </div>
-          <button type="submit" class="btn btn-primary w-full py-2.5">Resend Verification Email</button>
           <button type="button" onclick="switchAuthMode('login')" class="btn btn-secondary w-full">Back to Sign In</button>
         </form>
 
@@ -263,9 +245,17 @@
         <div id="auth-message" class="mt-4 hidden text-xs p-3 rounded-lg"></div>
       </div>
 
-      <div class="px-6 py-3 bg-slate-50 border-t flex items-center justify-between text-xs text-slate-500">
-        <span>Secured by Supabase Auth &amp; RLS</span>
-        <button type="button" onclick="openSqlGuideModal()" class="text-brand-700 font-semibold hover:underline">SQL Setup Guide</button>
+      <div class="px-6 py-2.5 bg-slate-50 border-t text-xs text-slate-500">
+        <div class="flex items-center justify-end">
+          <button type="button" id="auth-footer-toggle" onclick="toggleAuthFooter()" class="text-slate-500 hover:text-brand-700 font-medium inline-flex items-center gap-1 transition-colors" aria-expanded="false" aria-controls="auth-footer-details">
+            <span id="auth-footer-toggle-label">Show</span>
+            <svg id="auth-footer-toggle-icon" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
+        <div id="auth-footer-details" class="hidden pt-2 mt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+          <span>Secured by Supabase Auth &amp; RLS</span>
+          <button type="button" onclick="openSqlGuideModal()" class="text-brand-700 font-semibold hover:underline">SQL Setup Guide</button>
+        </div>
       </div>
     </div>
   </div>
@@ -355,8 +345,9 @@
 // CONFIGURATION (Leave empty to configure from UI, or paste public Anon Key)
 // NEVER put a Supabase service_role key here!
 // ============================================================================
-const DEFAULT_SUPABASE_URL = '';
-const DEFAULT_SUPABASE_ANON_KEY = '';
+const DEFAULT_SUPABASE_PROJECT_ID = 'gouqhbfvuekxjbnbqvse';
+const DEFAULT_SUPABASE_URL = `https://${DEFAULT_SUPABASE_PROJECT_ID}.supabase.co`;
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_5P3U81xxN6KKZkyHOIu0ZA_jUo35rWg';
 
 // Indian States & GST State Codes
 const INDIAN_STATES = [
@@ -439,10 +430,17 @@ function safeSetStorage(key, val) {
 function safeRemoveStorage(key) {
   try { localStorage.removeItem(key); } catch (e) {}
 }
+function normalizeSupabaseUrl(raw) {
+  const v = String(raw || '').trim().replace(/\/+$/, '');
+  if (!v) return '';
+  if (v.startsWith('https://') || v.startsWith('http://')) return v;
+  return `https://${v}.supabase.co`;
+}
 function getSupabaseConfig() {
-  const url = (safeGetStorage('spa_supabase_url') || DEFAULT_SUPABASE_URL).trim();
+  const rawUrl = (safeGetStorage('spa_supabase_url') || DEFAULT_SUPABASE_URL).trim();
+  const url = normalizeSupabaseUrl(rawUrl);
   const key = (safeGetStorage('spa_supabase_anon_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
-  return { url, key };
+  return { url, key, projectId: DEFAULT_SUPABASE_PROJECT_ID };
 }
 
 function esc(str) {
@@ -676,12 +674,12 @@ function openSupabaseConfigModal() {
       </div>
       <form onsubmit="saveSupabaseConfig(event)" class="space-y-4">
         <div>
-          <label class="label-txt">Supabase Project URL</label>
-          <input type="url" id="cfg-sb-url" class="input-ctrl" placeholder="https://your-project-id.supabase.co" value="${esc(url)}" required>
+          <label class="label-txt">Supabase Project ID (or full URL)</label>
+          <input type="text" id="cfg-sb-url" class="input-ctrl" placeholder="gouqhbfvuekxjbnbqvse" value="${esc(url)}" required>
         </div>
         <div>
-          <label class="label-txt">Supabase Anon / Publishable Key</label>
-          <textarea id="cfg-sb-key" class="input-ctrl font-mono text-xs" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>${esc(key)}</textarea>
+          <label class="label-txt">Supabase Publishable Key</label>
+          <textarea id="cfg-sb-key" class="input-ctrl font-mono text-xs" rows="3" placeholder="sb_publishable_..." required>${esc(key)}</textarea>
         </div>
         <div class="flex items-center justify-between pt-2">
           <button type="button" onclick="clearSupabaseConfig()" class="btn btn-ghost text-red-600 btn-sm">Clear Saved Config</button>
@@ -697,10 +695,10 @@ function openSupabaseConfigModal() {
 
 async function saveSupabaseConfig(e) {
   e.preventDefault();
-  const url = document.getElementById('cfg-sb-url').value.trim().replace(/\/+$/, '');
+  const url = normalizeSupabaseUrl(document.getElementById('cfg-sb-url').value);
   const key = document.getElementById('cfg-sb-key').value.trim();
   if (!url.startsWith('https://')) {
-    toast('Supabase Project URL must start with https://', 'error');
+    toast('Enter a valid Supabase Project ID or https:// URL', 'error');
     return;
   }
   if (key.toLowerCase().includes('service_role')) {
@@ -878,8 +876,20 @@ function showAuthMsg(msg, type = 'info') {
   el.textContent = msg;
 }
 
+function toggleAuthFooter() {
+  const details = document.getElementById('auth-footer-details');
+  const label = document.getElementById('auth-footer-toggle-label');
+  const icon = document.getElementById('auth-footer-toggle-icon');
+  const btn = document.getElementById('auth-footer-toggle');
+  if (!details || !label || !btn) return;
+  const isHidden = details.classList.toggle('hidden');
+  label.textContent = isHidden ? 'Show' : 'Hide';
+  btn.setAttribute('aria-expanded', String(!isHidden));
+  if (icon) icon.style.transform = isHidden ? '' : 'rotate(180deg)';
+}
+
 function switchAuthMode(mode) {
-  ['form-login', 'form-register', 'form-forgot', 'form-resend', 'form-reset'].forEach(id => {
+  ['form-login', 'form-register', 'form-forgot', 'form-reset'].forEach(id => {
     document.getElementById(id).classList.add('hidden');
   });
   document.getElementById('auth-message').classList.add('hidden');
@@ -949,12 +959,10 @@ async function handleRegister(e) {
   btn.disabled = true;
   btn.textContent = 'Creating account...';
   try {
-    const redirectTo = window.location.origin + window.location.pathname;
     const { data, error } = await supabaseClient.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectTo,
         data: { business_name, full_name, username, mobile }
       }
     });
@@ -962,13 +970,13 @@ async function handleRegister(e) {
     if (data.session) {
       toast('Account created successfully!', 'success');
     } else {
-      showAuthMsg('Account created! Please check your email inbox and click the verification link to activate your login.', 'success');
+      showAuthMsg('Account created! Confirmation is managed in Supabase — once confirmed there, you can sign in here.', 'success');
     }
   } catch (err) {
     showAuthMsg(err.message || 'Registration failed.', 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Register & Send Verification Email';
+    btn.textContent = 'Create Account';
   }
 }
 
